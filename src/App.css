@@ -1,0 +1,385 @@
+/* =========================================
+   1. Page container: centers the dashboard
+   ========================================= */
+.app {
+  max-width: 960px;        /* dashboard won't get wider than this */
+  margin: 0 auto;          /* "auto" left/right = centered */
+  padding: 48px 24px;
+}
+
+/* =========================================
+   2. Heading and subtitle
+   ========================================= */
+.app-header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.app-header h1 {
+  font-size: 2.25rem;
+  font-weight: 700;
+  color: #111827;
+  letter-spacing: -0.5px;
+}
+
+.subtitle {
+  margin-top: 6px;
+  font-size: 1rem;
+  color: #6b7280;          /* softer grey */
+}
+
+/* =========================================
+   3. "Add task" card: input, date, button
+   ========================================= */
+.task-form {
+  display: flex;           /* puts items side by side */
+  gap: 12px;               /* space between items */
+  background: #ffffff;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  margin-bottom: 32px;
+}
+
+.task-input,
+.date-input {
+  padding: 12px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  color: #1f2937;
+  background: #f9fafb;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.task-input {
+  flex: 1;                 /* task box takes up the remaining space */
+}
+
+/* Blue glow when you click into a box */
+.task-input:focus,
+.date-input:focus {
+  outline: none;
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+  background: #ffffff;
+}
+
+.add-button {
+  padding: 12px 22px;
+  background: #4f46e5;     /* indigo */
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;         /* hand cursor on hover */
+  transition: background 0.2s;
+}
+
+.add-button:hover {
+  background: #4338ca;     /* slightly darker on hover */
+}
+
+/* =========================================
+   4. Pending and Completed cards
+   ========================================= */
+.task-sections {
+  display: grid;
+  grid-template-columns: 1fr 1fr;   /* two equal columns */
+  gap: 24px;
+}
+
+.task-section {
+  background: #ffffff;
+  padding: 24px;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.task-section h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #111827;
+  margin-bottom: 16px;
+}
+
+/* Little number badge next to the section title */
+.count {
+  background: #eef2ff;
+  color: #4f46e5;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 999px;    /* pill shape */
+}
+
+/* =========================================
+   5. Each task row
+   ========================================= */
+.task-list {
+  list-style: none;        /* removes bullet points */
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.task-item {
+  display: flex;
+  align-items: center;     /* lines everything up vertically */
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  transition: background 0.2s;
+}
+
+.task-item:hover {
+  background: #f9fafb;
+}
+
+.task-checkbox {
+  width: 18px;
+  height: 18px;
+  accent-color: #4f46e5;   /* indigo tick */
+  cursor: pointer;
+  flex-shrink: 0;          /* checkbox never gets squashed */
+}
+
+.task-details {
+  flex: 1;                 /* takes the middle space */
+  display: flex;
+  flex-direction: column;  /* title on top, date below */
+  min-width: 0;
+}
+
+.task-title {
+  font-weight: 500;
+  color: #1f2937;
+  word-break: break-word;  /* long titles wrap instead of overflowing */
+}
+
+.task-date {
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin-top: 2px;
+}
+
+.delete-button {
+  padding: 6px 12px;
+  background: transparent;
+  color: #dc2626;          /* red */
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.2s;
+}
+
+.delete-button:hover {
+  background: #fee2e2;
+}
+
+/* Completed tasks look faded with a line through the title */
+.task-item.completed .task-title {
+  text-decoration: line-through;
+  color: #9ca3af;
+}
+
+.task-item.completed {
+  background: #f9fafb;
+}
+
+/* =========================================
+   6. Mobile layout (screens 700px or narrower)
+   ========================================= */
+@media (max-width: 700px) {
+  .app {
+    padding: 24px 16px;
+  }
+
+  .app-header h1 {
+    font-size: 1.75rem;
+  }
+
+  /* Stack input, date, and button on top of each other */
+  .task-form {
+    flex-direction: column;
+  }
+
+  .add-button {
+    width: 100%;
+  }
+
+  /* Pending and Completed cards stack in one column */
+  .task-sections {
+    grid-template-columns: 1fr;
+  }
+}
+/* =========================================
+   7. Validation (error) message
+   ========================================= */
+.error-message {
+  margin-top: -20px;         /* pulls it up closer to the input card */
+  margin-bottom: 24px;       /* space before the task cards */
+  padding: 10px 14px;
+  background: #fef2f2;       /* very light red background */
+  color: #b91c1c;            /* dark red text */
+  border: 1px solid #fecaca; /* soft red border */
+  border-radius: 8px;        /* rounded corners like the cards */
+  font-size: 0.9rem;
+}
+
+/* =========================================
+   8. Complete button + button group
+   ========================================= */
+
+/* Keeps Complete and Delete side by side */
+.task-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;            /* buttons never get squashed */
+}
+
+.complete-button {
+  padding: 6px 12px;
+  background: transparent;
+  color: #059669;            /* green */
+  border: 1px solid #a7f3d0; /* soft green border */
+  border-radius: 6px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.complete-button:hover {
+  background: #d1fae5;       /* light green on hover */
+}
+
+/* On phones: stack the two buttons so the task title has more room */
+@media (max-width: 700px) {
+  .task-actions {
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+/* =========================================
+   9. Empty card message
+   ========================================= */
+.empty-message {
+  padding: 24px 12px;
+  text-align: center;
+  color: #9ca3af;            /* light grey */
+  font-size: 0.9rem;
+  border: 1px dashed #e5e7eb;
+  border-radius: 8px;
+}
+
+/* =========================================
+   10. Overdue tasks
+   ========================================= */
+.task-date.overdue {
+  color: #dc2626;            /* red, the same red as the Delete button */
+  font-weight: 600;          /* slightly bold so it stands out */
+}
+
+/* =========================================
+   11. Pencil (edit) icon next to the task name
+   ========================================= */
+.title-row {
+  display: flex;
+  align-items: center;       /* name and pencil line up vertically */
+  gap: 6px;
+  min-width: 0;
+}
+
+.edit-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  background: transparent;   /* no grey button background */
+  border: none;
+  border-radius: 6px;
+  color: #9ca3af;            /* soft grey pencil */
+  cursor: pointer;
+  flex-shrink: 0;            /* pencil never gets squashed */
+  transition: color 0.2s, background 0.2s;
+}
+
+.edit-icon-button:hover {
+  color: #4f46e5;            /* indigo on hover */
+  background: #eef2ff;       /* light indigo circle behind it */
+}
+
+/* =========================================
+   12. Edit mode
+   ========================================= */
+
+/* Highlight the row that is being edited */
+.task-item:has(.edit-form) {
+  border-color: #c7d2fe;
+  background: #f5f7ff;
+}
+
+/* The edit form fills the whole row */
+.edit-form {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;           /* allows the error message to drop to a new line */
+  align-items: center;
+  gap: 8px;
+}
+
+/* Slightly smaller boxes than the main "add task" boxes */
+.edit-form .task-input,
+.edit-form .date-input {
+  padding: 8px 10px;
+  font-size: 0.9rem;
+}
+
+.edit-form .task-input {
+  min-width: 140px;
+}
+
+.cancel-button {
+  padding: 6px 12px;
+  background: transparent;
+  color: #4b5563;            /* dark grey */
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.cancel-button:hover {
+  background: #f3f4f6;
+}
+
+/* Validation message inside the edit row */
+.edit-error {
+  flex-basis: 100%;          /* takes a full line of its own */
+  color: #b91c1c;
+  font-size: 0.85rem;
+}
+
+/* =========================================
+   13. Edit mode on phones
+   ========================================= */
+@media (max-width: 700px) {
+  /* Stack the name box, date box, and buttons */
+  .edit-form {
+    flex-direction: column;
+    align-items: stretch;    /* boxes stretch to full width */
+  }
+
+  /* Keep Save and Cancel side by side, on the right */
+  .edit-form .task-actions {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+}
