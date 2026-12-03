@@ -1,337 +1,434 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import {
+  getProjects,
+  getProject,
+  getTasks,
+  getMembers,
+  changeTaskStatus,
+  deleteTask,
+} from './api'
+import { getTaskKey, sortTasksBy } from './utils'
+import Sidebar from './components/Sidebar'
+import BoardView from './components/BoardView'
+import ListView from './components/ListView'
+import FilterBar from './components/FilterBar'
+import Avatar from './components/Avatar'
+import ProjectAvatarUpload from './components/ProjectAvatarUpload'
+import CreateTaskModal from './components/CreateTaskModal'
+import CreateProjectModal from './components/CreateProjectModal'
+import EditProjectModal from './components/EditProjectModal'
+import ManageMembersModal from './components/ManageMembersModal'
+import TaskDetailsModal from './components/TaskDetailsModal'
+import ContextMenu from './components/ContextMenu'
+import ConfirmDialog from './components/ConfirmDialog'
+import { BoardIcon, ListIcon, EditIcon } from './components/Icons'
 import './App.css'
 
-function App() {
-  // ===== The app's memory (state) =====
+const CONNECTION_ERROR = 'Could not connect to the API. Is the API server running on port 4000?'
 
-  // The list of all tasks (loaded from the browser's storage, if saved before)
-  const [tasks, setTasks] = useState(() => {
-    const savedTasks = localStorage.getItem('tasks')
-    return savedTasks ? JSON.parse(savedTasks) : []
+function App() {
+  // ===== Data from the API =====
+  const [projects, setProjects] = useState([])          // each project includes its members
+  const [allMembers, setAllMembers] = useState([])      // everyone in the team
+  const [selectedProjectId, setSelectedProjectId] = useState(null)
+  const [tasks, setTasks] = useState([])                // tasks of the selected project
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [actionError, setActionError] = useState('')
+
+  // ===== Screen settings =====
+  const [view, setView] = useState('board')                     // 'board' or 'list'
+  const [showCreate, setShowCreate] = useState(false)           // Create task pop-up
+  const [showCreateProject, setShowCreateProject] = useState(false)
+  const [showEditProject, setShowEditProject] = useState(false)
+  const [showMembers, setShowMembers] = useState(false)
+  const [openTaskId, setOpenTaskId] = useState(null)            // task shown in the details pop-up
+
+  // ===== Search and List sorting =====
+  const [searchText, setSearchText] = useState('')
+  const [listSort, setListSort] = useState(null) // { column, direction } or null = normal order
+
+  // ===== Right-click menu and delete confirmation =====
+  const [contextMenu, setContextMenu] = useState(null)   // { x, y, task } or null
+  const [taskToDelete, setTaskToDelete] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+
+  // The full details of the selected project
+  const selectedProject = projects.find((project) => project.id === selectedProjectId)
+
+  // ===== Loaders =====
+  async function loadProjects() {
+    const projectList = await getProjects()
+    const detailedProjects = await Promise.all(
+      projectList.map((project) => getProject(project.id))
+    )
+    setProjects(detailedProjects)
+    return detailedProjects
+  }
+
+  async function loadMembers() {
+    setAllMembers(await getMembers())
+  }
+
+  async function loadTasks(projectId) {
+    setTasks(await getTasks(projectId))
+  }
+
+  // When the app opens: load projects + team, and select the first project
+  useEffect(() => {
+    async function start() {
+      try {
+        const [projectList] = await Promise.all([loadProjects(), loadMembers()])
+        if (projectList.length > 0) {
+          setSelectedProjectId(projectList[0].id)
+        }
+        setLoadError('')
+      } catch {
+        setLoadError(CONNECTION_ERROR)
+      } finally {
+        setLoading(false)
+      }
+    }
+    start()
+  }, [])
+
+  // Whenever the selected project changes: load its tasks
+  useEffect(() => {
+    if (selectedProjectId === null) return
+    loadTasks(selectedProjectId).catch(() => setLoadError(CONNECTION_ERROR))
+  }, [selectedProjectId])
+
+  // ===== Search: which tasks are visible =====
+  const search = searchText.trim().toLowerCase()
+
+  const visibleTasks = tasks.filter((task) => {
+    if (search === '') return true
+
+    const assignee = (task.assigneeName ?? 'Unassigned').toLowerCase()
+
+    return (
+      task.title.toLowerCase().includes(search) ||
+      task.description.toLowerCase().includes(search) ||
+      getTaskKey(task).toLowerCase().includes(search) ||
+      assignee.includes(search)
+    )
   })
 
-  // What the user is currently typing
-  const [taskTitle, setTaskTitle] = useState('')
-  const [dueDate, setDueDate] = useState('')
+  // ===== List view: sorted by the clicked column (or normal order) =====
+  const listTasks = listSort
+    ? sortTasksBy(visibleTasks, listSort.column, listSort.direction)
+    : visibleTasks
 
-  // The error message (empty means "no error")
-  const [error, setError] = useState('')
-
-    // ===== Edit mode memory =====
-  // The id of the task being edited (null means "not editing anything")
-  const [editingId, setEditingId] = useState(null)
-
-  // What is currently in the edit boxes
-  const [editTitle, setEditTitle] = useState('')
-  const [editDueDate, setEditDueDate] = useState('')
-
-  // Error message shown while editing
-  const [editError, setEditError] = useState('')
-
-    // ===== Save tasks to the browser whenever they change =====
-  useEffect(() => {
-    localStorage.setItem('tasks', JSON.stringify(tasks))
-  }, [tasks])
-
-   // ===== Runs when the form is submitted (button click OR Enter key) =====
-  function handleAddTask(event) {
-    event.preventDefault() // stop the browser from reloading the page
-
-    // 1. Check: is the task name empty?
-    if (taskTitle.trim() === '') {
-      setError('Please enter a task name.')
-      return // stop here and don't add anything
-    }
-
-    // 2. Check: is the due date empty?
-    if (dueDate === '') {
-      setError('Please choose a due date.')
-      return // stop here and don't add anything
-    }
-
-    // 3. Create the new task
-    const newTask = {
-      id: Date.now(),
-      title: taskTitle.trim(),
-      dueDate: dueDate,
-      completed: false,
-    }
-
-    // 4. Add the new task to the end of the list
-    setTasks([...tasks, newTask])
-
-    // 5. Clear the input boxes and any old error message
-    setTaskTitle('')
-    setDueDate('')
-    setError('')
-  }
-
-  // ===== Flips a task between Pending and Completed =====
-  // Used by the Complete button and by the checkbox in Completed Tasks
-  function handleToggleComplete(id) {
-    const updatedTasks = tasks.map((task) => {
-      if (task.id === id) {
-        return { ...task, completed: !task.completed }
+  // Click a heading: first click ↑ (asc), next click ↓ (desc), and so on
+  function handleListSort(column) {
+    setListSort((current) => {
+      if (current && current.column === column) {
+        return { column, direction: current.direction === 'asc' ? 'desc' : 'asc' }
       }
-      return task
+      return { column, direction: 'asc' }
     })
-
-    setTasks(updatedTasks)
   }
 
-  // ===== Runs when a task's Delete button is clicked =====
-  function handleDeleteTask(id) {
-    // Keep every task EXCEPT the one with this id
-    const remainingTasks = tasks.filter((task) => task.id !== id)
-    setTasks(remainingTasks)
+  // ===== Switch to another project (search and sorting go back to normal) =====
+  function handleSelectProject(projectId) {
+    if (projectId === selectedProjectId) return
+    setTasks([])
+    setActionError('')
+    setContextMenu(null)
+    setOpenTaskId(null)
+    setSearchText('')
+    setListSort(null)
+    setSelectedProjectId(projectId)
   }
 
-    // ===== Edit: start editing a task =====
-  function handleStartEdit(task) {
-    setEditingId(task.id)          // remember which task is being edited
-    setEditTitle(task.title)       // fill the edit boxes with the current values
-    setEditDueDate(task.dueDate)
-    setEditError('')
-  }
+  // ===== Change a task's status (moves the task immediately) =====
+  async function handleStatusChange(taskId, newStatus) {
+    const previousTasks = tasks
+    setActionError('')
 
-  // ===== Edit: cancel without saving =====
-  function handleCancelEdit() {
-    setEditingId(null)             // no task is being edited anymore
-    setEditTitle('')
-    setEditDueDate('')
-    setEditError('')
-  }
+    setTasks((currentTasks) =>
+      currentTasks.map((task) =>
+        task.id === taskId ? { ...task, status: newStatus } : task
+      )
+    )
 
-  // ===== Edit: save the changes =====
-  function handleSaveEdit(event) {
-    event.preventDefault() // stop the browser from reloading the page
-
-    // 1. Check: is the task name empty?
-    if (editTitle.trim() === '') {
-      setEditError('Please enter a task name.')
-      return
+    try {
+      await changeTaskStatus(taskId, newStatus)
+    } catch (error) {
+      setTasks(previousTasks)
+      setActionError(`Could not change the status: ${error.message}`)
     }
+  }
 
-    // 2. Check: is the due date empty?
-    if (editDueDate === '') {
-      setEditError('Please choose a due date.')
-      return
+  // ===== Something about a task changed (created, edited, files…) =====
+  async function handleTaskChanged() {
+    await Promise.all([loadTasks(selectedProjectId), loadProjects()])
+  }
+
+  async function handleTaskCreated() {
+    setShowCreate(false)
+    await handleTaskChanged()
+  }
+
+  // ===== After a project is created: show it =====
+  async function handleProjectCreated(projectId) {
+    setShowCreateProject(false)
+    await loadProjects()
+    handleSelectProject(projectId)
+  }
+
+  // ===== After a project is edited or its picture changes =====
+  // (tasks are reloaded too, because a new code changes every task key)
+  async function handleProjectUpdated() {
+    await Promise.all([loadProjects(), loadTasks(selectedProjectId)])
+  }
+
+  // ===== After members change: reload everything that may have changed =====
+  async function handleMembersChanged() {
+    await Promise.all([loadProjects(), loadMembers(), loadTasks(selectedProjectId)])
+  }
+
+  // ===== Right-click on a task =====
+  function handleTaskContextMenu(event, task) {
+    event.preventDefault()
+    setContextMenu({ x: event.clientX, y: event.clientY, task })
+  }
+
+  // ===== "Delete" confirmed =====
+  async function handleConfirmDelete() {
+    const task = taskToDelete
+    setActionError('')
+
+    try {
+      setDeleting(true)
+      await deleteTask(task.id)
+      setTasks((currentTasks) => currentTasks.filter((t) => t.id !== task.id))
+      setTaskToDelete(null)
+      setOpenTaskId(null)
+      loadProjects()
+    } catch (error) {
+      setTaskToDelete(null)
+      setActionError(`Could not delete ${getTaskKey(task)}: ${error.message}`)
+    } finally {
+      setDeleting(false)
     }
-
-    // 3. Update only the task being edited
-    const updatedTasks = tasks.map((task) => {
-      if (task.id === editingId) {
-        return { ...task, title: editTitle.trim(), dueDate: editDueDate }
-      }
-      return task
-    })
-    setTasks(updatedTasks)
-
-    // 4. Leave edit mode and clear the edit boxes
-    handleCancelEdit()
   }
 
-  // ===== Sorting rule: earliest due date first, no date last =====
-  function compareByDueDate(a, b) {
-    if (a.dueDate === '' && b.dueDate === '') return 0  // both have no date: keep order
-    if (a.dueDate === '') return 1                       // a has no date: a goes after b
-    if (b.dueDate === '') return -1                      // b has no date: a goes before b
-    return a.dueDate.localeCompare(b.dueDate)            // both have dates: earlier first
-  }
-
-  // ===== Split tasks into two groups =====
-  const pendingTasks = tasks
-    .filter((task) => !task.completed)
-    .sort(compareByDueDate)
-  const completedTasks = tasks.filter((task) => task.completed)
-
-    // ===== Overdue check =====
-  // Today's date in the same format as our due dates: "YYYY-MM-DD"
-  const today = new Date().toLocaleDateString('en-CA')
-
-  // A task is overdue if it has a due date that is before today
-  function isOverdue(task) {
-    return task.dueDate !== '' && task.dueDate < today
-  }
+  const ready = !loading && !loadError && selectedProject !== undefined
 
   return (
-    <div className="app">
-      {/* ===== Heading ===== */}
-      <header className="app-header">
-        <h1>My Task Manager</h1>
-        <p className="subtitle">Stay organized, one task at a time.</p>
-      </header>
+    <div className="layout">
+      {/* ===== Left sidebar ===== */}
+      <Sidebar
+        view={view}
+        onViewChange={setView}
+        projects={projects}
+        selectedProjectId={selectedProjectId}
+        onSelectProject={handleSelectProject}
+        onCreateProject={() => setShowCreateProject(true)}
+      />
 
-          {/* ===== Add a new task ===== */}
-      <form className="task-form" onSubmit={handleAddTask}>
-        <input
-          type="text"
-          className="task-input"
-          placeholder="What do you need to do?"
-          value={taskTitle}
-          onChange={(event) => setTaskTitle(event.target.value)}
-        />
-        <input
-          type="date"
-          className="date-input"
-          value={dueDate}
-          onChange={(event) => setDueDate(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              handleAddTask(event)
-            }
-          }}
-        />
-        <button type="submit" className="add-button">
-          Add Task
-        </button>
-      </form>
+      {/* ===== Main area ===== */}
+      <main className="main">
+        {/* Project header */}
+        <header className="page-header">
+          <p className="breadcrumb">
+            Projects / {selectedProject ? selectedProject.name : '…'}
+          </p>
 
-      {/* ===== Validation message ===== */}
-      {error && <p className="error-message">{error}</p>}
+          <div className="title-row">
+            {selectedProject ? (
+              <div className="project-heading">
+                {/* Round picture: click to upload */}
+                <ProjectAvatarUpload project={selectedProject} onChanged={handleProjectUpdated} />
 
-      {/* ===== Task lists ===== */}
-      <div className="task-sections">
-        {/* Pending tasks */}
-        <section className="task-section">
-          <h2>
-            Pending Tasks <span className="count">{pendingTasks.length}</span>
-          </h2>
-
-                    {pendingTasks.length === 0 && (
-            <p className="empty-message">No pending tasks. Add one above!</p>
-          )}
-          <ul className="task-list">
-                        {pendingTasks.map((task) =>
-              editingId === task.id ? (
-                /* ===== EDIT MODE: this task is being edited ===== */
-                <li key={task.id} className="task-item">
-                  <form className="edit-form" onSubmit={handleSaveEdit}>
-                    <input
-                      type="text"
-                      className="task-input"
-                      value={editTitle}
-                      onChange={(event) => setEditTitle(event.target.value)}
-                      autoFocus
-                    />
-                    <input
-                      type="date"
-                      className="date-input"
-                      value={editDueDate}
-                      onChange={(event) => setEditDueDate(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter') {
-                          handleSaveEdit(event)
-                        }
-                      }}
-                    />
-                    <div className="task-actions">
-                      <button type="submit" className="complete-button">
-                        Save
-                      </button>
-                      <button
-                        type="button"
-                        className="cancel-button"
-                        onClick={handleCancelEdit}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                    {editError && <p className="edit-error">{editError}</p>}
-                  </form>
-                </li>
-              ) : (
-                /* ===== NORMAL MODE: show the task as usual ===== */
-                <li key={task.id} className="task-item">
-                  <div className="task-details">
-                                       <div className="title-row">
-                      <span className="task-title">{task.title}</span>
-                      <button
-                        type="button"
-                        className="edit-icon-button"
-                        onClick={() => handleStartEdit(task)}
-                        title="Edit task"
-                        aria-label="Edit task"
-                      >
-                        <svg
-                          width="15"
-                          height="15"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-                        </svg>
-                      </button>
-                    </div>
-                    {task.dueDate && (
-                      <span className={isOverdue(task) ? 'task-date overdue' : 'task-date'}>
-                        Due: {task.dueDate}
-                        {isOverdue(task) && ' (Overdue)'}
-                      </span>
-                    )}
-                  </div>
-                  <div className="task-actions">
+                <div className="project-heading-text">
+                  <div className="project-title-line">
+                    <h1>{selectedProject.name}</h1>
                     <button
                       type="button"
-                      className="complete-button"
-                      onClick={() => handleToggleComplete(task.id)}
+                      className="edit-project-button"
+                      onClick={() => setShowEditProject(true)}
+                      title="Edit project"
+                      aria-label="Edit project"
                     >
-                      Complete
-                    </button>
-                    <button
-                      type="button"
-                      className="delete-button"
-                      onClick={() => handleDeleteTask(task.id)}
-                    >
-                      Delete
+                      <EditIcon />
                     </button>
                   </div>
-                </li>
-              )
-            )}
-          </ul>
-        </section>
-
-        {/* Completed tasks */}
-        <section className="task-section">
-          <h2>
-            Completed Tasks <span className="count">{completedTasks.length}</span>
-          </h2>
-
-                    {completedTasks.length === 0 && (
-            <p className="empty-message">No completed tasks yet.</p>
-          )}
-          <ul className="task-list">
-            {completedTasks.map((task) => (
-              <li key={task.id} className="task-item completed">
-                <input
-                  type="checkbox"
-                  className="task-checkbox"
-                  checked={task.completed}
-                  onChange={() => handleToggleComplete(task.id)}
-                />
-                <div className="task-details">
-                  <span className="task-title">{task.title}</span>
-                  {task.dueDate && (
-                    <span className="task-date">Due: {task.dueDate}</span>
-                  )}
+                  <p className="project-subtitle">
+                    {selectedProject.projectType} · {selectedProject.prefix}
+                  </p>
                 </div>
-                <button
-                  type="button"
-                  className="delete-button"
-                  onClick={() => handleDeleteTask(task.id)}
-                >
-                  Delete
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
+              </div>
+            ) : (
+              <h1>My Task Manager</h1>
+            )}
+
+            <div className="header-actions">
+              <button
+                type="button"
+                className="members-button"
+                onClick={() => setShowMembers(true)}
+                disabled={!ready}
+              >
+                {selectedProject && selectedProject.members.length > 0 && (
+                  <span className="avatar-stack">
+                    {selectedProject.members.slice(0, 3).map((member) => (
+                      <Avatar key={member.id} name={member.name} />
+                    ))}
+                  </span>
+                )}
+                <span>Add members ({selectedProject ? selectedProject.members.length : 0})</span>
+              </button>
+
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => setShowCreate(true)}
+                disabled={!ready}
+              >
+                + Create task
+              </button>
+            </div>
+          </div>
+
+          {/* Tabs */}
+          <nav className="tabs" aria-label="Views">
+            <button
+              type="button"
+              className={view === 'board' ? 'tab active' : 'tab'}
+              onClick={() => setView('board')}
+            >
+              <BoardIcon /> Board
+            </button>
+            <button
+              type="button"
+              className={view === 'list' ? 'tab active' : 'tab'}
+              onClick={() => setView('list')}
+            >
+              <ListIcon /> List
+            </button>
+          </nav>
+        </header>
+
+        {/* Page content */}
+        <div className="page-content">
+          {loading && <p className="info-message">Loading…</p>}
+          {loadError && <p className="error-message">{loadError}</p>}
+          {actionError && <p className="error-message">{actionError}</p>}
+
+          {!loading && !loadError && projects.length === 0 && (
+            <div className="placeholder">
+              No projects yet.{' '}
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => setShowCreateProject(true)}
+              >
+                + Create project
+              </button>
+            </div>
+          )}
+
+          {ready && (
+            <FilterBar
+              searchText={searchText}
+              onSearchChange={setSearchText}
+              onClear={() => setSearchText('')}
+              visibleCount={visibleTasks.length}
+              totalCount={tasks.length}
+            />
+          )}
+
+          {ready && view === 'board' && (
+            <BoardView
+              tasks={visibleTasks}
+              onStatusChange={handleStatusChange}
+              onTaskContextMenu={handleTaskContextMenu}
+              onOpenTask={(task) => setOpenTaskId(task.id)}
+            />
+          )}
+
+          {ready && view === 'list' && (
+            <ListView
+              tasks={listTasks}
+              sort={listSort}
+              onSortChange={handleListSort}
+              onStatusChange={handleStatusChange}
+              onTaskContextMenu={handleTaskContextMenu}
+              onOpenTask={(task) => setOpenTaskId(task.id)}
+            />
+          )}
+        </div>
+      </main>
+
+      {/* ===== Pop-ups ===== */}
+      {showCreate && selectedProject && (
+        <CreateTaskModal
+          projectId={selectedProject.id}
+          projectName={selectedProject.name}
+          members={selectedProject.members}
+          onClose={() => setShowCreate(false)}
+          onCreated={handleTaskCreated}
+        />
+      )}
+
+      {showCreateProject && (
+        <CreateProjectModal
+          allMembers={allMembers}
+          onClose={() => setShowCreateProject(false)}
+          onCreated={handleProjectCreated}
+        />
+      )}
+
+      {showEditProject && selectedProject && (
+        <EditProjectModal
+          project={selectedProject}
+          onClose={() => setShowEditProject(false)}
+          onSaved={handleProjectUpdated}
+        />
+      )}
+
+      {showMembers && selectedProject && (
+        <ManageMembersModal
+          project={selectedProject}
+          allMembers={allMembers}
+          onClose={() => setShowMembers(false)}
+          onChanged={handleMembersChanged}
+        />
+      )}
+
+      {openTaskId !== null && selectedProject && (
+        <TaskDetailsModal
+          key={openTaskId}
+          taskId={openTaskId}
+          members={selectedProject.members}
+          paused={taskToDelete !== null}
+          onClose={() => setOpenTaskId(null)}
+          onChanged={handleTaskChanged}
+          onDeleteRequest={(task) => setTaskToDelete(task)}
+        />
+      )}
+
+      {contextMenu && (
+        <ContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          onDelete={() => setTaskToDelete(contextMenu.task)}
+          onClose={() => setContextMenu(null)}
+        />
+      )}
+
+      {taskToDelete && (
+        <ConfirmDialog
+          title="Delete task?"
+          message={`${getTaskKey(taskToDelete)} "${taskToDelete.title}" and its attached files will be permanently deleted.`}
+          confirmLabel="Delete"
+          busy={deleting}
+          onConfirm={handleConfirmDelete}
+          onCancel={() => setTaskToDelete(null)}
+        />
+      )}
     </div>
   )
 }

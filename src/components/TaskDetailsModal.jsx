@@ -1,0 +1,405 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  getTask,
+  updateTask,
+  changeTaskStatus,
+  uploadAttachment,
+  deleteAttachment,
+  getDownloadUrl,
+} from '../api'
+import { getTaskKey, formatFileSize, getFileExtension } from '../utils'
+import StatusSelect from './StatusSelect'
+import ConfirmDialog from './ConfirmDialog'
+import { PaperclipIcon, TrashIcon, MoreIcon } from './Icons'
+
+// Same file types the API accepts
+const ACCEPTED_FILES = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.gif,.zip'
+const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10 MB
+
+// Big pop-up showing one task: edit details, change status, manage documents
+function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDeleteRequest }) {
+  // The task as saved in the database (includes attachments)
+  const [task, setTask] = useState(null)
+  const [loadError, setLoadError] = useState('')
+
+  // Editable fields (saved with "Save changes")
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [dueDate, setDueDate] = useState('')
+  const [assigneeId, setAssigneeId] = useState('')
+
+  // Messages, busy flags and menus
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [attachmentToDelete, setAttachmentToDelete] = useState(null)
+  const [deletingFile, setDeletingFile] = useState(false)
+  const [showMoreMenu, setShowMoreMenu] = useState(false) // the "⋯" menu
+
+  // A link to the hidden file picker
+  const fileInputRef = useRef(null)
+
+  // Load the task when the pop-up opens
+  useEffect(() => {
+    let ignore = false
+
+    getTask(taskId)
+      .then((data) => {
+        if (ignore) return
+        setTask(data)
+        setTitle(data.title)
+        setDescription(data.description)
+        setDueDate(data.dueDate)
+        setAssigneeId(data.assigneeId === null ? '' : String(data.assigneeId))
+      })
+      .catch((err) => {
+        if (!ignore) setLoadError(err.message)
+      })
+
+    return () => {
+      ignore = true
+    }
+  }, [taskId])
+
+  // Esc: close the "⋯" menu if open, otherwise close the pop-up
+  // (does nothing while a confirm box is open on top)
+  useEffect(() => {
+    if (paused || attachmentToDelete) return
+
+    function handleKeyDown(event) {
+      if (event.key !== 'Escape') return
+      if (showMoreMenu) {
+        setShowMoreMenu(false)
+      } else {
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [paused, attachmentToDelete, showMoreMenu, onClose])
+
+  // Clicking anywhere closes the "⋯" menu
+  useEffect(() => {
+    if (!showMoreMenu) return
+
+    function handleClick() {
+      setShowMoreMenu(false)
+    }
+    window.addEventListener('click', handleClick)
+    return () => window.removeEventListener('click', handleClick)
+  }, [showMoreMenu])
+
+  // Reload the task (for example after uploading a file), keeping unsaved edits
+  async function refreshTask() {
+    setTask(await getTask(taskId))
+  }
+
+  // Has anything been edited?
+  const hasChanges =
+    task !== null &&
+    (title !== task.title ||
+      description !== task.description ||
+      dueDate !== task.dueDate ||
+      assigneeId !== (task.assigneeId === null ? '' : String(task.assigneeId)))
+
+  // ===== Save title, description, due date, assignee =====
+  async function handleSave(event) {
+    event.preventDefault()
+
+    if (title.trim() === '') {
+      setError('Please enter a task title.')
+      return
+    }
+    if (dueDate === '') {
+      setError('Please choose a due date.')
+      return
+    }
+
+    try {
+      setSaving(true)
+      setError('')
+      await updateTask(taskId, {
+        title,
+        description,
+        dueDate,
+        assigneeId: assigneeId === '' ? null : Number(assigneeId),
+      })
+      await onChanged()
+      onClose()
+    } catch (err) {
+      setError(err.message)
+      setSaving(false)
+    }
+  }
+
+  // ===== Status changes straight away =====
+  async function handleStatusChange(newStatus) {
+    const previousStatus = task.status
+    setError('')
+    setTask((current) => ({ ...current, status: newStatus }))
+
+    try {
+      await changeTaskStatus(taskId, newStatus)
+      onChanged()
+    } catch (err) {
+      setTask((current) => ({ ...current, status: previousStatus }))
+      setError(`Could not change the status: ${err.message}`)
+    }
+  }
+
+  // ===== Upload the file chosen in the file picker =====
+  async function handleFileChosen(event) {
+    const file = event.target.files[0]
+    event.target.value = ''
+    if (!file) return
+
+    if (file.size > MAX_FILE_SIZE) {
+      setError('File is too large (maximum 10 MB).')
+      return
+    }
+
+    try {
+      setUploading(true)
+      setError('')
+      await uploadAttachment(taskId, file)
+      await refreshTask()
+      onChanged()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  // ===== Remove a file (after confirming) =====
+  async function handleConfirmDeleteFile() {
+    try {
+      setDeletingFile(true)
+      setError('')
+      await deleteAttachment(attachmentToDelete.id)
+      setAttachmentToDelete(null)
+      await refreshTask()
+      onChanged()
+    } catch (err) {
+      setAttachmentToDelete(null)
+      setError(err.message)
+    } finally {
+      setDeletingFile(false)
+    }
+  }
+
+  return (
+    <div className="modal-overlay">
+      <div
+        className="modal modal-wide"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="task-details-heading"
+      >
+        {/* ----- Header: key, "⋯" menu, close ----- */}
+        <div className="modal-header">
+          <h2 id="task-details-heading" className="details-key">
+            {task ? getTaskKey(task) : 'Task'}
+          </h2>
+
+          <div className="modal-header-actions">
+            {task && (
+              <button
+                type="button"
+                className="more-button"
+                onClick={(event) => {
+                  event.stopPropagation() // don't let this click close the menu straight away
+                  setShowMoreMenu((open) => !open)
+                }}
+                aria-haspopup="menu"
+                aria-expanded={showMoreMenu}
+                aria-label="More actions"
+                title="More actions"
+              >
+                <MoreIcon />
+              </button>
+            )}
+
+            {showMoreMenu && (
+              <div className="more-menu" role="menu">
+                <button
+                  type="button"
+                  className="context-menu-item danger"
+                  role="menuitem"
+                  onClick={() => {
+                    setShowMoreMenu(false)
+                    onDeleteRequest(task)
+                  }}
+                >
+                  <TrashIcon /> Delete task
+                </button>
+              </div>
+            )}
+
+            <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
+              ×
+            </button>
+          </div>
+        </div>
+
+        {/* ----- Still loading / could not load ----- */}
+        {!task && !loadError && <p className="details-loading">Loading…</p>}
+        {loadError && <p className="form-error details-loading">{loadError}</p>}
+
+        {task && (
+          <form onSubmit={handleSave}>
+            <div className="details-layout">
+              {/* ===== Left: title, description, attachments ===== */}
+              <div className="details-main">
+                <label className="form-field">
+                  <span>Title *</span>
+                  <input
+                    type="text"
+                    className="details-title-input"
+                    value={title}
+                    onChange={(event) => setTitle(event.target.value)}
+                  />
+                </label>
+
+                <label className="form-field">
+                  <span>Description</span>
+                  <textarea
+                    rows={6}
+                    value={description}
+                    onChange={(event) => setDescription(event.target.value)}
+                    placeholder="Add notes or details"
+                  />
+                </label>
+
+                {/* Attachments */}
+                <section className="modal-section">
+                  <div className="attachments-header">
+                    <h3>Attachments ({task.attachments.length})</h3>
+
+                    <button
+                      type="button"
+                      className="secondary-button small-button"
+                      onClick={() => fileInputRef.current.click()}
+                      disabled={uploading}
+                    >
+                      <PaperclipIcon /> {uploading ? 'Uploading…' : 'Attach'}
+                    </button>
+
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept={ACCEPTED_FILES}
+                      onChange={handleFileChosen}
+                      hidden
+                    />
+                  </div>
+
+                  {task.attachments.length === 0 ? (
+                    <p className="form-hint">
+                      No documents yet. Allowed: PDF, Word, Excel, PowerPoint, text, CSV, images, ZIP (max 10 MB).
+                    </p>
+                  ) : (
+                    <ul className="attachment-list">
+                      {task.attachments.map((file) => (
+                        <li key={file.id} className="attachment-row">
+                          <span className="file-badge">{getFileExtension(file.originalName)}</span>
+
+                          <span className="attachment-info">
+                            <span className="attachment-name" title={file.originalName}>
+                              {file.originalName}
+                            </span>
+                            <span className="attachment-meta">
+                              {formatFileSize(file.size)} · {file.uploadedAt.slice(0, 10)}
+                            </span>
+                          </span>
+
+                          <a className="link-button" href={getDownloadUrl(file.id)}>
+                            Download
+                          </a>
+                          <button
+                            type="button"
+                            className="link-danger"
+                            onClick={() => setAttachmentToDelete(file)}
+                          >
+                            Remove
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              </div>
+
+              {/* ===== Right: status, assignee, due date, info ===== */}
+              <aside className="details-side">
+                <div className="form-field">
+                  <span>Status</span>
+                  <StatusSelect status={task.status} onChange={handleStatusChange} />
+                </div>
+
+                <label className="form-field">
+                  <span>Assignee</span>
+                  <select
+                    value={assigneeId}
+                    onChange={(event) => setAssigneeId(event.target.value)}
+                  >
+                    <option value="">Unassigned</option>
+                    {members.map((member) => (
+                      <option key={member.id} value={member.id}>
+                        {member.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="form-field">
+                  <span>Due date *</span>
+                  <input
+                    type="date"
+                    value={dueDate}
+                    onChange={(event) => setDueDate(event.target.value)}
+                  />
+                </label>
+
+                <div className="details-meta">
+                  <span>Created {task.createdAt.slice(0, 10)}</span>
+                  <span>Updated {task.updatedAt.slice(0, 10)}</span>
+                </div>
+              </aside>
+            </div>
+
+            {error && <p className="form-error details-error">{error}</p>}
+
+            {/* ----- Footer ----- */}
+            <div className="details-footer">
+              <button type="button" className="secondary-button" onClick={onClose}>
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="primary-button"
+                disabled={!hasChanges || saving}
+              >
+                {saving ? 'Saving…' : 'Save changes'}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+
+      {/* "Remove this file?" confirmation */}
+      {attachmentToDelete && (
+        <ConfirmDialog
+          title="Remove document?"
+          message={`"${attachmentToDelete.originalName}" will be permanently deleted from this task.`}
+          confirmLabel="Remove"
+          busy={deletingFile}
+          onConfirm={handleConfirmDeleteFile}
+          onCancel={() => setAttachmentToDelete(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+export default TaskDetailsModal

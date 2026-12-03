@@ -1,385 +1,1845 @@
 /* =========================================
-   1. Page container: centers the dashboard
+   1. Page layout: sidebar + main area
    ========================================= */
-.app {
-  max-width: 960px;        /* dashboard won't get wider than this */
-  margin: 0 auto;          /* "auto" left/right = centered */
-  padding: 48px 24px;
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+.main {
+  flex: 1;          /* takes all space next to the sidebar */
+  min-width: 0;
 }
 
 /* =========================================
-   2. Heading and subtitle
+   2. Sidebar
    ========================================= */
-.app-header {
-  text-align: center;
-  margin-bottom: 32px;
+.sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  background: #ffffff;
+  border-right: 1px solid #e5e7eb;
+  padding: 20px 14px;
+  position: sticky;   /* stays in place while the page scrolls */
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
 }
 
-.app-header h1 {
-  font-size: 2.25rem;
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 20px;
   font-weight: 700;
   color: #111827;
-  letter-spacing: -0.5px;
 }
 
-.subtitle {
-  margin-top: 6px;
-  font-size: 1rem;
-  color: #6b7280;          /* softer grey */
+.brand-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #4f46e5;
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sidebar-section {
+  padding: 14px 10px 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #9ca3af;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #374151;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nav-item:hover {
+  background: #f3f4f6;
+}
+
+.nav-item.active {
+  background: #eef2ff;
+  color: #4f46e5;
+  font-weight: 600;
+}
+
+.member-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  color: #374151;
+}
+
+.member-row .avatar {
+  margin-left: 0;     /* avatar first, then the name */
+}
+
+.member-name {
+  overflow: hidden;
+  text-overflow: ellipsis;   /* long names end with "…" */
+  white-space: nowrap;
+}
+
+.sidebar-empty {
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  color: #9ca3af;
 }
 
 /* =========================================
-   3. "Add task" card: input, date, button
+   3. Project header and tabs
    ========================================= */
-.task-form {
-  display: flex;           /* puts items side by side */
-  gap: 12px;               /* space between items */
+.page-header {
   background: #ffffff;
-  padding: 20px;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  margin-bottom: 32px;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 20px 28px 0;
 }
 
-.task-input,
-.date-input {
+.breadcrumb {
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+.title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 4px;
+}
+
+.title-row h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-top: 16px;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #4b5563;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: #111827;
+}
+
+.tab.active {
+  color: #4f46e5;
+  border-bottom-color: #4f46e5;   /* underline for the active tab */
+}
+
+.page-content {
+  padding: 24px 28px;
+}
+
+.placeholder {
+  padding: 40px;
+  text-align: center;
+  color: #6b7280;
+  background: #ffffff;
+  border: 1px dashed #d1d5db;
+  border-radius: 12px;
+}
+
+/* =========================================
+   4. Messages
+   ========================================= */
+.info-message {
+  color: #6b7280;
+}
+
+.error-message {
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+/* =========================================
+   5. Buttons
+   ========================================= */
+.primary-button {
+  padding: 10px 18px;
+  background: #4f46e5;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.primary-button:hover {
+  background: #4338ca;
+}
+
+.primary-button:disabled {
+  background: #a5b4fc;
+  cursor: not-allowed;
+}
+
+.secondary-button {
+  padding: 10px 18px;
+  background: #ffffff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.secondary-button:hover {
+  background: #f3f4f6;
+}
+
+/* =========================================
+   6. Kanban board and columns
+   ========================================= */
+.board {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.board-column {
+  background: #e9ecf1;
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.column-todo        { --column-color: #9ca3af; }
+.column-in_progress { --column-color: #3b82f6; }
+.column-in_review   { --column-color: #f59e0b; }
+.column-done        { --column-color: #10b981; }
+
+.column-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #374151;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 3px solid var(--column-color);
+}
+
+.count {
+  background: #ffffff;
+  color: #4b5563;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 1px 8px;
+  border-radius: 999px;
+}
+
+.column-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.empty-message {
+  padding: 16px 8px;
+  text-align: center;
+  color: #9ca3af;
+  font-size: 0.8rem;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+}
+
+/* =========================================
+   7. Task cards
+   ========================================= */
+.task-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
   padding: 12px 14px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.task-key {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #6b7280;
+  letter-spacing: 0.3px;
+}
+
+.card-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #111827;
+  word-break: break-word;
+}
+
+.card-description {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: #6b7280;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.card-date {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.card-date.overdue {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.card-attachments {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+/* =========================================
+   8. Avatar (initials circle)
+   ========================================= */
+.avatar {
+  margin-left: auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #4f46e5;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.avatar.unassigned {
+  background: #e5e7eb;
+  color: #9ca3af;
+}
+
+/* =========================================
+   9. Status dropdown
+   ========================================= */
+.status-select {
+  margin-top: 10px;
+  padding: 4px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.status-select:focus {
+  outline: none;
+  border-color: #4f46e5;
+}
+
+.status-select.status-todo        { background: #f3f4f6; color: #374151; }
+.status-select.status-in_progress { background: #dbeafe; color: #1d4ed8; }
+.status-select.status-in_review   { background: #fef3c7; color: #b45309; }
+.status-select.status-done        { background: #d1fae5; color: #047857; }
+
+/* The list that opens: plain white with normal dark text */
+.status-select option {
+  background: #ffffff;
+  color: #1f2937;
+  font-weight: 500;
+}
+
+/* =========================================
+   10. Form fields (used in pop-ups)
+   ========================================= */
+.form-heading {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #374151;
+}
+
+.form-field input,
+.form-field textarea,
+.form-field select {
+  padding: 10px 12px;
   border: 1px solid #d1d5db;
   border-radius: 8px;
   font-size: 0.95rem;
   color: #1f2937;
   background: #f9fafb;
-  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.task-input {
-  flex: 1;                 /* task box takes up the remaining space */
+.form-field textarea {
+  resize: vertical;
 }
 
-/* Blue glow when you click into a box */
-.task-input:focus,
-.date-input:focus {
+.form-field input:focus,
+.form-field textarea:focus,
+.form-field select:focus {
   outline: none;
   border-color: #4f46e5;
   box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
   background: #ffffff;
 }
 
-.add-button {
-  padding: 12px 22px;
-  background: #4f46e5;     /* indigo */
+.form-row {
+  display: flex;
+  gap: 14px;
+}
+
+.form-error {
+  padding: 8px 12px;
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* =========================================
+   11. Pop-up (modal)
+   ========================================= */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 60px 16px;
+  overflow-y: auto;
+  z-index: 100;
+  animation: fade-in 0.15s ease-out;
+}
+
+.modal {
+  width: 100%;
+  max-width: 560px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  animation: slide-up 0.2s ease-out;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.modal-close {
+  background: transparent;
+  border: none;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: #6b7280;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.modal-close:hover {
+  background: #f3f4f6;
+  color: #111827;
+}
+
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* =========================================
+   12. Responsive layout
+   ========================================= */
+
+/* Medium screens: board in 2 columns */
+@media (max-width: 1100px) {
+  .board {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Tablets and phones: hide the sidebar */
+@media (max-width: 800px) {
+  .sidebar {
+    display: none;
+  }
+
+  .page-header {
+    padding: 16px 16px 0;
+  }
+
+  .page-content {
+    padding: 16px;
+  }
+}
+
+/* Phones: 1 board column, stacked form fields */
+@media (max-width: 600px) {
+  .board {
+    grid-template-columns: 1fr;
+  }
+
+  .title-row h1 {
+    font-size: 1.25rem;
+  }
+
+  .form-row {
+    flex-direction: column;
+  }
+
+  .modal-overlay {
+    padding: 16px 8px;
+  }
+}
+
+/* =========================================
+   13. Tab focus (no black box after clicking)
+   ========================================= */
+.tab:focus,
+.nav-item:focus {
+  outline: none;
+}
+
+/* Keyboard users still see where they are */
+.tab:focus-visible,
+.nav-item:focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* =========================================
+   14. List (backlog) view
+   ========================================= */
+.list-panel {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.list-panel-header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 14px 16px;
+  background: #f9fafb;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.list-panel-header h2 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.list-count {
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+/* Each row is a grid with 5 columns */
+.list-row {
+  display: grid;
+  grid-template-columns: 80px 1fr 150px 110px 190px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid #f0f1f3;
+  font-size: 0.9rem;
+}
+
+.list-row:hover {
+  background: #f9fafb;
+}
+
+/* Column headings row */
+.list-head {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #6b7280;
+}
+
+.list-head:hover {
+  background: transparent;
+}
+
+.list-key {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.list-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.list-title-text {
+  color: #111827;
+  overflow: hidden;
+  text-overflow: ellipsis;   /* long titles end with "…" */
+  white-space: nowrap;
+}
+
+.list-files {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  color: #6b7280;
+  background: #f3f4f6;
+  padding: 1px 8px;
+  border-radius: 999px;
+}
+
+/* In the list, the status dropdown needs no space above it */
+.list-row .status-select {
+  margin-top: 0;
+}
+
+.list-date {
+  font-size: 0.85rem;
+  color: #4b5563;
+}
+
+.list-date.overdue {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.list-assignee {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.list-assignee .avatar {
+  margin-left: 0;
+}
+
+.list-assignee-name {
+  font-size: 0.85rem;
+  color: #374151;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-empty {
+  padding: 24px 16px;
+  text-align: center;
+  color: #9ca3af;
+  font-size: 0.9rem;
+}
+
+/* "+ Create" row at the bottom */
+.list-create {
+  display: block;
+  width: 100%;
+  padding: 12px 16px;
+  border: none;
+  background: transparent;
+  color: #4b5563;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.list-create:hover {
+  background: #f3f4f6;
+  color: #4f46e5;
+}
+
+/* Phones: hide due date and assignee name */
+@media (max-width: 700px) {
+  .list-row {
+    grid-template-columns: 56px 1fr auto 26px;
+    padding: 10px 12px;
+  }
+
+  .col-date,
+  .list-assignee-name {
+    display: none;
+  }
+}
+
+/* =========================================
+   15. Projects in the sidebar
+   ========================================= */
+.project-group {
+  margin-bottom: 2px;
+}
+
+.project-item {
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+}
+
+.project-item:hover {
+  background: #f3f4f6;
+}
+
+.project-item.selected {
+  background: #eef2ff;
+}
+
+/* The ▸ arrow button */
+.expand-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 32px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #6b7280;
+  cursor: pointer;
+}
+
+.expand-button:hover {
+  color: #111827;
+}
+
+/* The arrow turns to point down when the project is open */
+.chevron {
+  transition: transform 0.15s;
+}
+
+.chevron.open {
+  transform: rotate(90deg);
+}
+
+/* The project name button */
+.project-name-button {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px 7px 2px;
+  border: none;
+  background: transparent;
+  color: #374151;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.project-item.selected .project-name-button {
+  color: #4f46e5;
+  font-weight: 600;
+}
+
+/* Small prefix label: TM, WEB, … */
+.project-badge {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #e0e7ff;
+  color: #4f46e5;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.project-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Members under an expanded project (indented) */
+.project-members {
+  padding: 2px 0 6px 26px;
+}
+
+.project-members .member-row {
+  padding: 4px 8px;
+}
+
+.project-members .avatar {
+  width: 22px;
+  height: 22px;
+  font-size: 0.6rem;
+}
+
+/* No black box after clicking; keyboard users still see a soft outline */
+.expand-button:focus,
+.project-name-button:focus {
+  outline: none;
+}
+
+.expand-button:focus-visible,
+.project-name-button:focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: 1px;
+}
+
+/* "in Project name" under the pop-up title */
+.modal-subtitle {
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+/* =========================================
+   16. Right-click menu
+   ========================================= */
+.context-menu {
+  position: fixed;           /* placed exactly where the mouse was */
+  z-index: 200;              /* above everything, even pop-ups */
+  min-width: 180px;
+  padding: 6px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  animation: fade-in 0.1s ease-out;
+}
+
+.context-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #374151;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.context-menu-item:hover {
+  background: #f3f4f6;
+}
+
+.context-menu-item.danger {
+  color: #dc2626;
+}
+
+.context-menu-item.danger:hover {
+  background: #fef2f2;
+}
+
+/* =========================================
+   17. "Are you sure?" pop-up
+   ========================================= */
+.modal-small {
+  max-width: 420px;
+}
+
+.modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px;
+}
+
+.confirm-message {
+  color: #374151;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.danger-button {
+  padding: 10px 18px;
+  background: #dc2626;
   color: #ffffff;
   border: none;
   border-radius: 8px;
   font-weight: 600;
-  cursor: pointer;         /* hand cursor on hover */
+  cursor: pointer;
   transition: background 0.2s;
 }
 
-.add-button:hover {
-  background: #4338ca;     /* slightly darker on hover */
+.danger-button:hover {
+  background: #b91c1c;
+}
+
+.danger-button:disabled {
+  background: #fca5a5;
+  cursor: not-allowed;
 }
 
 /* =========================================
-   4. Pending and Completed cards
+   18. Sidebar "Projects" heading with + button
    ========================================= */
-.task-sections {
-  display: grid;
-  grid-template-columns: 1fr 1fr;   /* two equal columns */
-  gap: 24px;
-}
-
-.task-section {
-  background: #ffffff;
-  padding: 24px;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-
-.task-section h2 {
+.sidebar-section-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: #111827;
-  margin-bottom: 16px;
+  justify-content: space-between;
+  padding-right: 4px;
 }
 
-/* Little number badge next to the section title */
-.count {
+.icon-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-top: 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #6b7280;
+  cursor: pointer;
+}
+
+.icon-button:hover {
   background: #eef2ff;
   color: #4f46e5;
-  font-size: 0.8rem;
-  font-weight: 600;
-  padding: 2px 10px;
-  border-radius: 999px;    /* pill shape */
 }
 
 /* =========================================
-   5. Each task row
+   19. Header buttons (Members + Create task)
    ========================================= */
-.task-list {
-  list-style: none;        /* removes bullet points */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.members-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px 7px 10px;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  color: #374151;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.members-button:hover {
+  background: #f9fafb;
+}
+
+.members-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Overlapping avatars, like Jira */
+.avatar-stack {
+  display: flex;
+}
+
+.avatar-stack .avatar {
+  width: 28px;
+  height: 28px;
+  margin-left: -6px;
+  border: 2px solid #ffffff;
+}
+
+.avatar-stack .avatar:first-child {
+  margin-left: 0;
+}
+
+/* =========================================
+   20. Pop-up details (projects and members)
+   ========================================= */
+.prefix-field {
+  flex: 0 0 120px;   /* narrow box for the prefix */
+}
+
+.form-hint {
+  margin-top: -6px;
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: #6b7280;
+}
+
+.checkbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 200px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: #374151;
+  cursor: pointer;
+}
+
+.checkbox-row:hover {
+  background: #f9fafb;
+}
+
+.checkbox-row input {
+  width: 16px;
+  height: 16px;
+  accent-color: #4f46e5;
+}
+
+.checkbox-row .avatar,
+.member-list-row .avatar {
+  margin-left: 0;
+}
+
+.person-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.person-email {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.modal-section {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.task-item {
+.modal-section h3 {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #6b7280;
+}
+
+.modal-section .form-hint {
+  margin-top: 0;
+}
+
+.member-list {
   display: flex;
-  align-items: center;     /* lines everything up vertically */
-  gap: 12px;
-  padding: 12px 14px;
+  flex-direction: column;
   border: 1px solid #e5e7eb;
   border-radius: 8px;
-  transition: background 0.2s;
 }
 
-.task-item:hover {
-  background: #f9fafb;
-}
-
-.task-checkbox {
-  width: 18px;
-  height: 18px;
-  accent-color: #4f46e5;   /* indigo tick */
-  cursor: pointer;
-  flex-shrink: 0;          /* checkbox never gets squashed */
-}
-
-.task-details {
-  flex: 1;                 /* takes the middle space */
+.member-list-row {
   display: flex;
-  flex-direction: column;  /* title on top, date below */
-  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #f0f1f3;
 }
 
-.task-title {
-  font-weight: 500;
-  color: #1f2937;
-  word-break: break-word;  /* long titles wrap instead of overflowing */
+.member-list-row:last-child {
+  border-bottom: none;
 }
 
-.task-date {
-  font-size: 0.8rem;
-  color: #6b7280;
-  margin-top: 2px;
+.member-list-row .person-text {
+  flex: 1;
 }
 
-.delete-button {
-  padding: 6px 12px;
-  background: transparent;
-  color: #dc2626;          /* red */
-  border: 1px solid #fecaca;
+.link-danger {
+  padding: 4px 8px;
+  border: none;
   border-radius: 6px;
+  background: transparent;
+  color: #dc2626;
   font-size: 0.85rem;
   cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.2s;
 }
 
-.delete-button:hover {
-  background: #fee2e2;
+.link-danger:hover {
+  background: #fef2f2;
 }
 
-/* Completed tasks look faded with a line through the title */
-.task-item.completed .task-title {
-  text-decoration: line-through;
-  color: #9ca3af;
+.link-danger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
-.task-item.completed {
-  background: #f9fafb;
+/* Fields and button on one line */
+.inline-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+/* Text for screen readers only (hidden on screen) */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Phones */
+@media (max-width: 600px) {
+  .inline-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .prefix-field {
+    flex: 1;
+  }
+
+  .members-button span:last-child {
+    display: none;   /* show only the avatars */
+  }
+}
+
+/* Project rows no longer have an arrow, so give the name a little space */
+.project-item .project-name-button {
+  padding-left: 10px;
 }
 
 /* =========================================
-   6. Mobile layout (screens 700px or narrower)
+   22. Filter bar (search + people)
    ========================================= */
-@media (max-width: 700px) {
-  .app {
-    padding: 24px 16px;
+.filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;            /* wraps onto two lines on small screens */
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+/* Search box with the icon inside it */
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-box svg {
+  position: absolute;
+  left: 11px;
+  color: #9ca3af;
+  pointer-events: none;       /* clicks go through to the input */
+}
+
+.search-input {
+  width: 240px;
+  padding: 8px 12px 8px 34px; /* room on the left for the icon */
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  font-size: 0.9rem;
+  color: #1f2937;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+}
+
+/* Row of overlapping avatar buttons */
+.filter-people {
+  display: flex;
+  align-items: center;
+}
+
+.filter-avatar {
+  position: relative;
+  margin-left: -4px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.filter-avatar:first-child {
+  margin-left: 0;
+}
+
+.filter-avatar .avatar {
+  width: 32px;
+  height: 32px;
+  margin-left: 0;
+  font-size: 0.72rem;
+  border: 2px solid #ffffff;
+}
+
+/* Lift slightly on hover */
+.filter-avatar:hover {
+  transform: translateY(-2px);
+  z-index: 1;
+}
+
+/* Selected person: purple ring */
+.filter-avatar.active {
+  z-index: 2;
+}
+
+.filter-avatar.active .avatar {
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 2px #c7d2fe;
+}
+
+.filter-avatar:focus {
+  outline: none;
+}
+
+.filter-avatar:focus-visible .avatar {
+  box-shadow: 0 0 0 3px #a5b4fc;
+}
+
+.clear-filters {
+  padding: 4px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #4f46e5;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.clear-filters:hover {
+  background: #eef2ff;
+}
+
+.filter-summary {
+  margin-left: auto;          /* pushed to the right */
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+/* Phones: search box takes the full width */
+@media (max-width: 600px) {
+  .search-box {
+    flex: 1 1 100%;
   }
 
-  .app-header h1 {
-    font-size: 1.75rem;
-  }
-
-  /* Stack input, date, and button on top of each other */
-  .task-form {
-    flex-direction: column;
-  }
-
-  .add-button {
+  .search-input {
     width: 100%;
   }
+}
 
-  /* Pending and Completed cards stack in one column */
-  .task-sections {
+/* =========================================
+   23. Clickable cards and rows
+   ========================================= */
+.task-card,
+.clickable-row {
+  cursor: pointer;
+}
+
+.task-card {
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.task-card:hover {
+  border-color: #c7d2fe;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.12);
+}
+
+.task-card:focus,
+.clickable-row:focus {
+  outline: none;
+}
+
+.task-card:focus-visible,
+.clickable-row:focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: 2px;
+}
+
+/* =========================================
+   24. Task details pop-up
+   ========================================= */
+.modal-wide {
+  max-width: 860px;
+}
+
+.details-key {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #6b7280;
+  letter-spacing: 0.3px;
+}
+
+.details-loading {
+  margin: 20px;
+  color: #6b7280;
+}
+
+/* Two columns: main (left) and side panel (right) */
+.details-layout {
+  display: grid;
+  grid-template-columns: 1fr 240px;
+  gap: 24px;
+  padding: 20px;
+}
+
+.details-main,
+.details-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.form-field input.details-title-input {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+/* Status dropdown in the side panel: a bit bigger */
+.details-side .status-select {
+  align-self: flex-start;
+  margin-top: 0;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+}
+
+.details-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid #e5e7eb;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.danger-outline-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #ffffff;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.danger-outline-button:hover {
+  background: #fef2f2;
+}
+
+.details-error {
+  margin: 0 20px 12px;
+}
+
+.details-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 20px;
+  border-top: 1px solid #e5e7eb;
+}
+
+/* =========================================
+   25. Attachments
+   ========================================= */
+.attachments-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.small-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+
+.attachment-list {
+  list-style: none;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.attachment-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #f0f1f3;
+}
+
+.attachment-row:last-child {
+  border-bottom: none;
+}
+
+/* Small square showing PDF, DOCX, PNG … */
+.file-badge {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 6px;
+  background: #eef2ff;
+  color: #4f46e5;
+  font-size: 0.6rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.attachment-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.attachment-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #111827;
+  font-size: 0.9rem;
+}
+
+.attachment-meta {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.link-button {
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: #4f46e5;
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+.link-button:hover {
+  background: #eef2ff;
+}
+
+/* Phones and tablets: one column */
+@media (max-width: 700px) {
+  .details-layout {
     grid-template-columns: 1fr;
   }
 }
-/* =========================================
-   7. Validation (error) message
-   ========================================= */
-.error-message {
-  margin-top: -20px;         /* pulls it up closer to the input card */
-  margin-bottom: 24px;       /* space before the task cards */
-  padding: 10px 14px;
-  background: #fef2f2;       /* very light red background */
-  color: #b91c1c;            /* dark red text */
-  border: 1px solid #fecaca; /* soft red border */
-  border-radius: 8px;        /* rounded corners like the cards */
-  font-size: 0.9rem;
-}
 
 /* =========================================
-   8. Complete button + button group
+   26. "⋯" more-actions menu in the details pop-up
    ========================================= */
-
-/* Keeps Complete and Delete side by side */
-.task-actions {
+.modal-header-actions {
+  position: relative;          /* the menu is placed relative to this */
   display: flex;
-  gap: 8px;
-  flex-shrink: 0;            /* buttons never get squashed */
+  align-items: center;
+  gap: 4px;
 }
 
-.complete-button {
-  padding: 6px 12px;
-  background: transparent;
-  color: #059669;            /* green */
-  border: 1px solid #a7f3d0; /* soft green border */
+.more-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: none;
   border-radius: 6px;
-  font-size: 0.85rem;
+  background: transparent;
+  color: #6b7280;
   cursor: pointer;
-  transition: background 0.2s;
 }
 
-.complete-button:hover {
-  background: #d1fae5;       /* light green on hover */
+.more-button:hover,
+.more-button[aria-expanded='true'] {
+  background: #f3f4f6;
+  color: #111827;
 }
 
-/* On phones: stack the two buttons so the task title has more room */
-@media (max-width: 700px) {
-  .task-actions {
-    flex-direction: column;
-    gap: 6px;
-  }
-}
-/* =========================================
-   9. Empty card message
-   ========================================= */
-.empty-message {
-  padding: 24px 12px;
-  text-align: center;
-  color: #9ca3af;            /* light grey */
-  font-size: 0.9rem;
-  border: 1px dashed #e5e7eb;
+.more-menu {
+  position: absolute;
+  top: calc(100% + 6px);       /* just below the ⋯ button */
+  right: 0;
+  z-index: 10;
+  min-width: 180px;
+  padding: 6px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
   border-radius: 8px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  animation: fade-in 0.1s ease-out;
 }
 
 /* =========================================
-   10. Overdue tasks
+   Clickable column headings in the List view
    ========================================= */
-.task-date.overdue {
-  color: #dc2626;            /* red, the same red as the Delete button */
-  font-weight: 600;          /* slightly bold so it stands out */
+.sort-header {
+  justify-self: start;         /* only as wide as its text */
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  margin-left: -4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.sort-header:hover {
+  background: #f3f4f6;
+  color: #111827;
+}
+
+/* The column currently sorted */
+.sort-header.active {
+  color: #4f46e5;
+}
+
+.sort-arrow {
+  transition: transform 0.15s, opacity 0.15s;
+}
+
+/* ↓ = the same arrow turned upside down */
+.sort-arrow.desc {
+  transform: rotate(180deg);
+}
+
+/* Not sorted: faint arrow, a bit stronger on hover */
+.sort-arrow.none {
+  opacity: 0.3;
+}
+
+.sort-header:hover .sort-arrow.none {
+  opacity: 0.7;
+}
+
+.sort-header:focus {
+  outline: none;
+}
+
+.sort-header:focus-visible {
+  outline: 2px solid #a5b4fc;
 }
 
 /* =========================================
-   11. Pencil (edit) icon next to the task name
+   Task icon and overdue highlight
    ========================================= */
-.title-row {
-  display: flex;
-  align-items: center;       /* name and pencil line up vertically */
+
+/* Icon + key side by side */
+.task-key,
+.list-key {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
-  min-width: 0;
 }
 
-.edit-icon-button {
+.task-key svg,
+.list-key svg {
+  flex-shrink: 0;
+}
+
+/* Overdue: red stripe on the left */
+.task-card.is-overdue {
+  border-left: 3px solid #dc2626;
+}
+
+.list-row.is-overdue {
+  box-shadow: inset 3px 0 0 #dc2626;
+}
+
+/* Small "OVERDUE" label in the List view */
+.overdue-pill {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+/* =========================================
+   Project pictures / icons
+   ========================================= */
+.project-avatar {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 4px;
-  background: transparent;   /* no grey button background */
+  border-radius: 50%;          /* round */
+  color: #ffffff;
+  object-fit: cover;           /* photos fill the circle without stretching */
+  background: #e5e7eb;
+}
+
+.project-avatar.small {
+  width: 28px;
+  height: 28px;
+}
+
+.project-avatar.large {
+  width: 48px;
+  height: 48px;
+}
+
+/* =========================================
+   Sidebar: project name with a short label underneath
+   ========================================= */
+.project-text {
+  display: flex;
+  flex-direction: column;     /* name on top, label below */
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.project-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: #6b7280;
+}
+
+/* =========================================
+   Project header: picture, name, pencil, label
+   ========================================= */
+.project-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.project-heading-text {
+  min-width: 0;
+}
+
+.project-title-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.edit-project-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
   border: none;
   border-radius: 6px;
-  color: #9ca3af;            /* soft grey pencil */
+  background: transparent;
+  color: #9ca3af;
   cursor: pointer;
-  flex-shrink: 0;            /* pencil never gets squashed */
-  transition: color 0.2s, background 0.2s;
 }
 
-.edit-icon-button:hover {
-  color: #4f46e5;            /* indigo on hover */
-  background: #eef2ff;       /* light indigo circle behind it */
+.edit-project-button:hover {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+
+.project-subtitle {
+  margin-top: 2px;
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+/* Clickable picture with a camera on hover */
+.avatar-upload-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.avatar-upload {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.avatar-upload-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(17, 24, 39, 0.55);
+  color: #ffffff;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.avatar-upload:hover .avatar-upload-overlay,
+.avatar-upload:focus-visible .avatar-upload-overlay,
+.avatar-upload.busy .avatar-upload-overlay {
+  opacity: 1;
+}
+
+.avatar-upload:focus {
+  outline: none;
+}
+
+.avatar-upload:focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: 2px;
+}
+
+.avatar-upload-error {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 5;
+  width: 220px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 0.75rem;
 }
 
 /* =========================================
-   12. Edit mode
+   Edit project pop-up
    ========================================= */
-
-/* Highlight the row that is being edited */
-.task-item:has(.edit-form) {
-  border-color: #c7d2fe;
-  background: #f5f7ff;
+.edit-picture-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e5e7eb;
 }
 
-/* The edit form fills the whole row */
-.edit-form {
+.edit-picture-text {
   flex: 1;
   display: flex;
-  flex-wrap: wrap;           /* allows the error message to drop to a new line */
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #374151;
 }
 
-/* Slightly smaller boxes than the main "add task" boxes */
-.edit-form .task-input,
-.edit-form .date-input {
-  padding: 8px 10px;
-  font-size: 0.9rem;
+.edit-picture-text .form-hint {
+  margin-top: 0;
 }
 
-.edit-form .task-input {
-  min-width: 140px;
-}
-
-.cancel-button {
-  padding: 6px 12px;
-  background: transparent;
-  color: #4b5563;            /* dark grey */
-  border: 1px solid #d1d5db;
+.form-warning {
+  margin-top: -6px;
+  padding: 6px 10px;
   border-radius: 6px;
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.cancel-button:hover {
-  background: #f3f4f6;
-}
-
-/* Validation message inside the edit row */
-.edit-error {
-  flex-basis: 100%;          /* takes a full line of its own */
-  color: #b91c1c;
-  font-size: 0.85rem;
-}
-
-/* =========================================
-   13. Edit mode on phones
-   ========================================= */
-@media (max-width: 700px) {
-  /* Stack the name box, date box, and buttons */
-  .edit-form {
-    flex-direction: column;
-    align-items: stretch;    /* boxes stretch to full width */
-  }
-
-  /* Keep Save and Cancel side by side, on the right */
-  .edit-form .task-actions {
-    flex-direction: row;
-    justify-content: flex-end;
-  }
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  font-size: 0.8rem;
 }
