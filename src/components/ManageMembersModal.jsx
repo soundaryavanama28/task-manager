@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react'
-import { addProjectMember, removeProjectMember, createMember } from '../api'
+import {
+  addProjectMember,
+  addProjectMembers,
+  removeProjectMember,
+  createMember,
+} from '../api'
 import Avatar from './Avatar'
+import PeoplePicker from './PeoplePicker'
 
 // The "Members" pop-up for one project
 function ManageMembersModal({ project, allMembers, onClose, onChanged }) {
@@ -25,18 +31,28 @@ function ManageMembersModal({ project, allMembers, onClose, onChanged }) {
   const memberIds = project.members.map((member) => member.id)
   const notInProject = allMembers.filter((member) => !memberIds.includes(member.id))
 
-  // Run one change, then ask App to reload the data
+  // Emails of current members (for the search bar's "Already in project")
+  const memberEmails = project.members.map((member) => member.email.toLowerCase())
+
+  // Run one change, then ask App to reload the data. Returns true if it worked.
   async function runAction(action) {
     setError('')
     try {
       setBusy(true)
       await action()
       await onChanged()
+      return true
     } catch (err) {
       setError(err.message)
+      return false
     } finally {
       setBusy(false)
     }
+  }
+
+  // Search bar: add all selected people at once
+  function handleAddFromSearch(people) {
+    return runAction(() => addProjectMembers(project.id, people))
   }
 
   function handleRemove(memberId) {
@@ -91,6 +107,9 @@ function ManageMembersModal({ project, allMembers, onClose, onChanged }) {
         </div>
 
         <div className="modal-body">
+          {/* ----- NEW: search bar ----- */}
+          <PeoplePicker existingEmails={memberEmails} onAdd={handleAddFromSearch} />
+
           {/* ----- Current members ----- */}
           <section className="modal-section">
             <h3>In this project ({project.members.length})</h3>

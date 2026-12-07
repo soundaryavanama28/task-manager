@@ -150,3 +150,18 @@ export async function uploadProjectAvatar(projectId, file) {
 export function deleteProjectAvatar(projectId) {
   return request(`/projects/${projectId}/avatar`, { method: 'DELETE' })
 }
+
+// ===== People search (sample list now, DOS later) =====
+export function searchPeople(search) {
+  return request(`/directory/people?search=${encodeURIComponent(search)}`)
+}
+
+// Add several people to a project in one go
+export function addProjectMembers(projectId, people) {
+  return request(`/projects/${projectId}/members/bulk`, {
+    method: 'POST',
+    body: JSON.stringify({
+      people: people.map((person) => ({ name: person.name, email: person.email })),
+    }),
+  })
+}
