@@ -3,13 +3,14 @@ import { searchPeople } from '../api'
 import Avatar from './Avatar'
 import { SearchIcon } from './Icons'
 
-// Outlook-style search bar: type, click people to select them (chips), then "Add"
-function PeoplePicker({ existingEmails, onAdd }) {
-  const [query, setQuery] = useState('')            // what is typed in the bar
-  const [suggestions, setSuggestions] = useState([]) // people shown under the bar
-  const [selected, setSelected] = useState([])       // chosen people (chips)
-  const [open, setOpen] = useState(false)            // is the suggestion list showing?
-  const [highlight, setHighlight] = useState(0)      // suggestion picked by ↑ ↓ keys
+// Outlook-style search bar: type, click people to select them (chips), then "Add".
+// Suggestions = people already in the app (localPeople) + people from the directory.
+function PeoplePicker({ existingEmails, localPeople, onAdd }) {
+  const [query, setQuery] = useState('')                       // what is typed in the bar
+  const [directoryResults, setDirectoryResults] = useState([]) // people from the directory
+  const [selected, setSelected] = useState([])                 // chosen people (chips)
+  const [open, setOpen] = useState(false)                      // is the suggestion list showing?
+  const [highlight, setHighlight] = useState(0)                // suggestion picked by ↑ ↓ keys
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [adding, setAdding] = useState(false)
@@ -17,7 +18,7 @@ function PeoplePicker({ existingEmails, onAdd }) {
   const wrapperRef = useRef(null)
   const inputRef = useRef(null)
 
-  // Load suggestions a moment after typing stops (not on every key)
+  // Ask the directory a moment after typing stops (not on every key)
   useEffect(() => {
     if (!open) return
     let ignore = false
@@ -27,12 +28,14 @@ function PeoplePicker({ existingEmails, onAdd }) {
         setLoading(true)
         const people = await searchPeople(query.trim())
         if (!ignore) {
-          setSuggestions(people)
-          setHighlight(0)
+          setDirectoryResults(people)
           setError('')
         }
       } catch (err) {
-        if (!ignore) setError(err.message)
+        if (!ignore) {
+          setDirectoryResults([])
+          setError(err.message)
+        }
       } finally {
         if (!ignore) setLoading(false)
       }
@@ -57,6 +60,28 @@ function PeoplePicker({ existingEmails, onAdd }) {
     return () => document.removeEventListener('mousedown', handleMouseDown)
   }, [open])
 
+  // ===== Build the combined suggestion list =====
+  const search = query.trim().toLowerCase()
+
+  // 1. People already in the app that match what's typed
+  const localMatches = localPeople.filter(
+    (person) =>
+      search === '' ||
+      person.name.toLowerCase().includes(search) ||
+      person.email.toLowerCase().includes(search)
+  )
+
+  // 2. Add directory people, skipping anyone already listed (same email)
+  const seenEmails = new Set()
+  const suggestions = []
+  for (const person of [...localMatches, ...directoryResults]) {
+    const email = person.email.toLowerCase()
+    if (!seenEmails.has(email)) {
+      seenEmails.add(email)
+      suggestions.push(person)
+    }
+  }
+
   // ===== Helpers =====
   const selectedEmails = selected.map((person) => person.email.toLowerCase())
 
@@ -72,6 +97,7 @@ function PeoplePicker({ existingEmails, onAdd }) {
     if (isInProject(person) || isSelected(person)) return
     setSelected((current) => [...current, person])
     setQuery('')
+    setHighlight(0)
     inputRef.current.focus()
   }
 
@@ -146,6 +172,7 @@ function PeoplePicker({ existingEmails, onAdd }) {
             value={query}
             onChange={(event) => {
               setQuery(event.target.value)
+              setHighlight(0)
               setOpen(true)
             }}
             onFocus={() => setOpen(true)}
@@ -165,8 +192,7 @@ function PeoplePicker({ existingEmails, onAdd }) {
             {loading && suggestions.length === 0 && (
               <li className="picker-message">Searching…</li>
             )}
-            {error && <li className="picker-message error">{error}</li>}
-            {!loading && !error && suggestions.length === 0 && (
+            {!loading && suggestions.length === 0 && !error && (
               <li className="picker-message">No people found</li>
             )}
 
@@ -200,6 +226,9 @@ function PeoplePicker({ existingEmails, onAdd }) {
                 </li>
               )
             })}
+
+            {/* Directory problem (e.g. expired token): still show app people above */}
+            {error && <li className="picker-message error">{error}</li>}
           </ul>
         )}
       </div>

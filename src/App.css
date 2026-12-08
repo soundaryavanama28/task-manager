@@ -2002,3 +2002,93 @@
     align-items: stretch;
   }
 }
+
+/* =========================================
+   Members pop-up: one smart search
+   ========================================= */
+
+/* Search bar + "Add a new person" link, with a line under them */
+.add-people {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.new-person-hint {
+  font-size: 0.82rem;
+  color: #6b7280;
+}
+
+/* Small text-style button ("+ Add a new person", "Cancel") */
+.text-link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #4f46e5;
+  font-size: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.text-link:hover {
+  text-decoration: underline;
+}
+
+.text-link.muted {
+  align-self: flex-start;
+  color: #6b7280;
+  font-size: 0.82rem;
+}
+
+/* The "new person" form when open */
+.new-person-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed #c7d2fe;
+  border-radius: 8px;
+  background: #f8f9ff;
+}
+
+/* × button to remove a member (shows on hover) */
+.remove-icon-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #9ca3af;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s, background 0.15s, color 0.15s;
+}
+
+.member-list-row:hover .remove-icon-button,
+.remove-icon-button:focus-visible {
+  opacity: 1;
+}
+
+.remove-icon-button:hover {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.remove-icon-button:disabled {
+  cursor: not-allowed;
+}
+
+/* Touch screens have no hover: always show the × */
+@media (hover: none) {
+  .remove-icon-button {
+    opacity: 1;
+  }
+}
