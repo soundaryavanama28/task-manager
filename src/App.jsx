@@ -12,7 +12,6 @@ import Sidebar from './components/Sidebar'
 import BoardView from './components/BoardView'
 import ListView from './components/ListView'
 import FilterBar from './components/FilterBar'
-import Avatar from './components/Avatar'
 import ProjectAvatarUpload from './components/ProjectAvatarUpload'
 import CreateTaskModal from './components/CreateTaskModal'
 import CreateProjectModal from './components/CreateProjectModal'
@@ -21,7 +20,7 @@ import ManageMembersModal from './components/ManageMembersModal'
 import TaskDetailsModal from './components/TaskDetailsModal'
 import ContextMenu from './components/ContextMenu'
 import ConfirmDialog from './components/ConfirmDialog'
-import { BoardIcon, ListIcon, EditIcon } from './components/Icons'
+import { BoardIcon, ListIcon, EditIcon, UserPlusIcon } from './components/Icons'
 import './App.css'
 
 const CONNECTION_ERROR = 'Could not connect to the API. Is the API server running on port 4000?'
@@ -265,20 +264,14 @@ function App() {
             )}
 
             <div className="header-actions">
-              <button
+                            <button
                 type="button"
-                className="members-button"
+                className="add-members-button"
                 onClick={() => setShowMembers(true)}
                 disabled={!ready}
               >
-                {selectedProject && selectedProject.members.length > 0 && (
-                  <span className="avatar-stack">
-                    {selectedProject.members.slice(0, 3).map((member) => (
-                      <Avatar key={member.id} name={member.name} />
-                    ))}
-                  </span>
-                )}
-                <span>Add members ({selectedProject ? selectedProject.members.length : 0})</span>
+                <UserPlusIcon />
+                Add members
               </button>
 
               <button
