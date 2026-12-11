@@ -11,7 +11,8 @@ function EditProjectModal({ project, onClose, onSaved }) {
   const [label, setLabel] = useState(project.projectType)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
-  const [removingPicture, setRemovingPicture] = useState(false)
+  // true = the picture will be removed when "Save changes" is clicked
+  const [removePicture, setRemovePicture] = useState(false)
 
   // Close the pop-up when the Esc key is pressed
   useEffect(() => {
@@ -39,6 +40,9 @@ function EditProjectModal({ project, onClose, onSaved }) {
 
   const codeChanged = prefix !== project.prefix
 
+  // What the picture preview shows: no picture if it is marked for removal
+  const previewProject = removePicture ? { ...project, avatarPath: null } : project
+
   async function handleSubmit(event) {
     event.preventDefault()
 
@@ -64,24 +68,15 @@ function EditProjectModal({ project, onClose, onSaved }) {
         projectType: label,
         description: project.description, // keep the saved description as it is
       })
+      // Remove the picture only now, when the user saves
+      if (removePicture && project.avatarPath) {
+        await deleteProjectAvatar(project.id)
+      }
       await onSaved()
       onClose()
     } catch (err) {
       setError(err.message)
       setSaving(false)
-    }
-  }
-
-  async function handleRemovePicture() {
-    try {
-      setRemovingPicture(true)
-      setError('')
-      await deleteProjectAvatar(project.id)
-      await onSaved()
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setRemovingPicture(false)
     }
   }
 
@@ -105,23 +100,35 @@ function EditProjectModal({ project, onClose, onSaved }) {
         <form className="modal-form" onSubmit={handleSubmit}>
           {/* Picture */}
           <div className="edit-picture-row">
-            <ProjectAvatar project={project} size="large" />
+            <ProjectAvatar project={previewProject} size="large" />
             <div className="edit-picture-text">
               <span>Project picture</span>
               <span className="form-hint">
-                Click the picture next to the project name to upload a new one.
+                {removePicture
+                  ? 'The picture will be removed when you click Save changes.'
+                  : 'Click the picture next to the project name to upload a new one.'}
               </span>
             </div>
-            {project.avatarPath && (
-              <button
-                type="button"
-                className="link-danger"
-                onClick={handleRemovePicture}
-                disabled={removingPicture}
-              >
-                {removingPicture ? 'Removing…' : 'Remove picture'}
-              </button>
-            )}
+            {project.avatarPath &&
+              (removePicture ? (
+                <button
+                  type="button"
+                  className="link-danger"
+                  onClick={() => setRemovePicture(false)}
+                  disabled={saving}
+                >
+                  Undo
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="link-danger"
+                  onClick={() => setRemovePicture(true)}
+                  disabled={saving}
+                >
+                  Remove picture
+                </button>
+              ))}
           </div>
 
           {/* Name + code */}
