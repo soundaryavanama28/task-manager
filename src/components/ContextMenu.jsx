@@ -2,10 +2,11 @@ import { useEffect } from 'react'
 import { TrashIcon } from './Icons'
 
 const MENU_WIDTH = 180
-const MENU_HEIGHT = 50
+const MENU_HEIGHT = 90
 
-// Small menu that appears where the user right-clicked
-function ContextMenu({ x, y, onDelete, onClose }) {
+// Small menu that appears where the user right-clicked.
+// canDelete = false greys out "Delete task" (only the creator may delete).
+function ContextMenu({ x, y, canDelete, onDelete, onClose }) {
   // Close the menu on: any click, Esc, scrolling, or resizing the window
   useEffect(() => {
     function handleKeyDown(event) {
@@ -43,9 +44,14 @@ function ContextMenu({ x, y, onDelete, onClose }) {
         className="context-menu-item danger"
         role="menuitem"
         onClick={onDelete}
+        disabled={!canDelete}
       >
         <TrashIcon /> Delete task
       </button>
+
+      {!canDelete && (
+        <p className="menu-note">Only the person who created this task can delete it.</p>
+      )}
     </div>
   )
 }

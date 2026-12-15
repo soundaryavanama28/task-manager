@@ -228,6 +228,7 @@ function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDelet
                   type="button"
                   className="context-menu-item danger"
                   role="menuitem"
+                  disabled={!task.canDelete}
                   onClick={() => {
                     setShowMoreMenu(false)
                     onDeleteRequest(task)
@@ -235,6 +236,11 @@ function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDelet
                 >
                   <TrashIcon /> Delete task
                 </button>
+
+                {/* Explain why it is greyed out */}
+                {!task.canDelete && (
+                  <p className="menu-note">Only the person who created this task can delete it.</p>
+                )}
               </div>
             )}
 
@@ -312,19 +318,23 @@ function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDelet
                             </span>
                             <span className="attachment-meta">
                               {formatFileSize(file.size)} · {file.uploadedAt.slice(0, 10)}
+                              {file.uploadedByName && ` · ${file.uploadedByName}`}
                             </span>
                           </span>
 
                           <a className="link-button" href={getDownloadUrl(file.id)}>
                             Download
                           </a>
-                          <button
-                            type="button"
-                            className="link-danger"
-                            onClick={() => setAttachmentToDelete(file)}
-                          >
-                            Remove
-                          </button>
+                          {/* Only the uploader or the task creator can remove a file */}
+                          {file.canRemove && (
+                            <button
+                              type="button"
+                              className="link-danger"
+                              onClick={() => setAttachmentToDelete(file)}
+                            >
+                              Remove
+                            </button>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -367,6 +377,7 @@ function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDelet
                 </label>
 
                 <div className="details-meta">
+                  {task.createdByName && <span>Created by {task.createdByName}</span>}
                   <span>Created {task.createdAt.slice(0, 10)}</span>
                   <span>Updated {task.updatedAt.slice(0, 10)}</span>
                 </div>

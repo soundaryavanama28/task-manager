@@ -413,6 +413,7 @@ function App({ user, onLogout }) {
         <ContextMenu
           x={contextMenu.x}
           y={contextMenu.y}
+          canDelete={contextMenu.task.canDelete}
           onDelete={() => setTaskToDelete(contextMenu.task)}
           onClose={() => setContextMenu(null)}
         />
