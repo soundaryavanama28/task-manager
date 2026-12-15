@@ -10,13 +10,14 @@ import {
 import { getTaskKey, formatFileSize, getFileExtension } from '../utils'
 import StatusSelect from './StatusSelect'
 import ConfirmDialog from './ConfirmDialog'
+import CommentsSection from './CommentsSection'
 import { PaperclipIcon, TrashIcon, MoreIcon } from './Icons'
 
 // Same file types the API accepts
 const ACCEPTED_FILES = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.gif,.zip'
 const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10 MB
 
-// Big pop-up showing one task: edit details, change status, manage documents
+// Big pop-up showing one task: edit details, change status, documents and comments
 function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDeleteRequest }) {
   // The task as saved in the database (includes attachments)
   const [task, setTask] = useState(null)
@@ -35,6 +36,7 @@ function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDelet
   const [attachmentToDelete, setAttachmentToDelete] = useState(null)
   const [deletingFile, setDeletingFile] = useState(false)
   const [showMoreMenu, setShowMoreMenu] = useState(false) // the "⋯" menu
+  const [commentDialogOpen, setCommentDialogOpen] = useState(false) // "Delete comment?" box
 
   // A link to the hidden file picker
   const fileInputRef = useRef(null)
@@ -64,7 +66,7 @@ function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDelet
   // Esc: close the "⋯" menu if open, otherwise close the pop-up
   // (does nothing while a confirm box is open on top)
   useEffect(() => {
-    if (paused || attachmentToDelete) return
+    if (paused || attachmentToDelete || commentDialogOpen) return
 
     function handleKeyDown(event) {
       if (event.key !== 'Escape') return
@@ -76,7 +78,7 @@ function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDelet
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [paused, attachmentToDelete, showMoreMenu, onClose])
+  }, [paused, attachmentToDelete, commentDialogOpen, showMoreMenu, onClose])
 
   // Clicking anywhere closes the "⋯" menu
   useEffect(() => {
@@ -328,6 +330,9 @@ function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDelet
                     </ul>
                   )}
                 </section>
+
+                {/* Comments */}
+                <CommentsSection taskId={taskId} onDialogChange={setCommentDialogOpen} />
               </div>
 
               {/* ===== Right: status, assignee, due date, info ===== */}

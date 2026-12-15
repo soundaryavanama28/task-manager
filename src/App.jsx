@@ -8,6 +8,7 @@ import {
   deleteTask,
 } from './api'
 import { getTaskKey, sortTasksBy } from './utils'
+import UserMenu from './components/UserMenu'
 import Sidebar from './components/Sidebar'
 import BoardView from './components/BoardView'
 import ListView from './components/ListView'
@@ -25,7 +26,7 @@ import './App.css'
 
 const CONNECTION_ERROR = 'Could not connect to the API. Is the API server running on port 4000?'
 
-function App() {
+function App({ user, onLogout }) {
   // ===== Data from the API =====
   const [projects, setProjects] = useState([])          // each project includes its members
   const [allMembers, setAllMembers] = useState([])      // everyone in the team
@@ -231,9 +232,14 @@ function App() {
       <main className="main">
         {/* Project header */}
         <header className="page-header">
-          <p className="breadcrumb">
-            Projects / {selectedProject ? selectedProject.name : '…'}
-          </p>
+          <div className="top-bar">
+            <p className="breadcrumb">
+              Projects / {selectedProject ? selectedProject.name : '…'}
+            </p>
+
+            {/* Who is logged in (click for Log out) */}
+            <UserMenu user={user} onLogout={onLogout} />
+          </div>
 
           <div className="title-row">
             {selectedProject ? (
@@ -264,7 +270,7 @@ function App() {
             )}
 
             <div className="header-actions">
-                            <button
+              <button
                 type="button"
                 className="add-members-button"
                 onClick={() => setShowMembers(true)}

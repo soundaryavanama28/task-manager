@@ -7,12 +7,46 @@ export function getAssetUrl(assetPath) {
   return `${API_ORIGIN}${assetPath}`
 }
 
+// ===== Login "pass" (session token), saved in the browser =====
+const TOKEN_KEY = 'taskManagerToken'
+
+export function getSavedToken() {
+  return localStorage.getItem(TOKEN_KEY) ?? ''
+}
+
+function saveToken(token) {
+  localStorage.setItem(TOKEN_KEY, token)
+}
+
+export function clearToken() {
+  localStorage.removeItem(TOKEN_KEY)
+}
+
+// What to do when the API says "Please log in" (set by AuthGate)
+let handleLoggedOut = () => {}
+
+export function setLoggedOutHandler(handler) {
+  handleLoggedOut = handler
+}
+
+// The header that shows our pass to the API
+function authHeaders() {
+  const token = getSavedToken()
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
 // ===== One helper used by every request =====
 async function request(path, options = {}) {
   const response = await fetch(`${API_URL}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
     ...options,
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
   })
+
+  // The pass is missing or expired: go back to the login screen
+  if (response.status === 401 && !path.startsWith('/auth/')) {
+    clearToken()
+    handleLoggedOut()
+  }
 
   // 204 = success with nothing to send back (used after delete)
   if (response.status === 204) {
@@ -21,12 +55,46 @@ async function request(path, options = {}) {
 
   const data = await response.json()
 
-  // If the API replied with an error (400, 404, 409...), pass its message on
+  // If the API replied with an error (400, 401, 404, 409...), pass its message on
   if (!response.ok) {
-    throw new Error(data.error || 'Something went wrong.')
+    const error = new Error(data.error || 'Something went wrong.')
+    error.status = response.status
+    throw error
   }
 
   return data
+}
+
+// ===== Login =====
+export async function register(name, email, password) {
+  const data = await request('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ name, email, password }),
+  })
+  saveToken(data.token)
+  return data.user
+}
+
+export async function login(email, password) {
+  const data = await request('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  })
+  saveToken(data.token)
+  return data.user
+}
+
+export async function getCurrentUser() {
+  const data = await request('/auth/me')
+  return data.user
+}
+
+export async function logout() {
+  try {
+    await request('/auth/logout', { method: 'POST' })
+  } finally {
+    clearToken()
+  }
 }
 
 // ===== Projects =====
@@ -108,6 +176,7 @@ export async function uploadAttachment(taskId, file) {
 
   const response = await fetch(`${API_URL}/tasks/${taskId}/attachments`, {
     method: 'POST',
+    headers: authHeaders(),
     body: formData,
   })
 
@@ -123,9 +192,11 @@ export function deleteAttachment(id) {
 }
 
 // The web address that downloads a file
+// (a link can't send headers, so the pass goes in the address)
 export function getDownloadUrl(id) {
-  return `${API_URL}/attachments/${id}/download`
+  return `${API_URL}/attachments/${id}/download?token=${encodeURIComponent(getSavedToken())}`
 }
+
 // ===== Edit project and project picture =====
 export function updateProject(id, project) {
   return request(`/projects/${id}`, { method: 'PUT', body: JSON.stringify(project) })
@@ -137,6 +208,7 @@ export async function uploadProjectAvatar(projectId, file) {
 
   const response = await fetch(`${API_URL}/projects/${projectId}/avatar`, {
     method: 'POST',
+    headers: authHeaders(),
     body: formData,
   })
 
@@ -151,7 +223,7 @@ export function deleteProjectAvatar(projectId) {
   return request(`/projects/${projectId}/avatar`, { method: 'DELETE' })
 }
 
-// ===== People search (sample list now, DOS later) =====
+// ===== People search (from DOS) =====
 export function searchPeople(search) {
   return request(`/directory/people?search=${encodeURIComponent(search)}`)
 }
@@ -164,4 +236,23 @@ export function addProjectMembers(projectId, people) {
       people: people.map((person) => ({ name: person.name, email: person.email })),
     }),
   })
+}
+// ===== Comments on a task =====
+export function getComments(taskId) {
+  return request(`/tasks/${taskId}/comments`)
+}
+
+export function addComment(taskId, body) {
+  return request(`/tasks/${taskId}/comments`, {
+    method: 'POST',
+    body: JSON.stringify({ body }),
+  })
+}
+
+export function updateComment(id, body) {
+  return request(`/comments/${id}`, { method: 'PUT', body: JSON.stringify({ body }) })
+}
+
+export function deleteComment(id) {
+  return request(`/comments/${id}`, { method: 'DELETE' })
 }
