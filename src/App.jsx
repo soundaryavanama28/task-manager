@@ -406,6 +406,7 @@ function App({ user, onLogout }) {
           onClose={() => setOpenTaskId(null)}
           onChanged={handleTaskChanged}
           onDeleteRequest={(task) => setTaskToDelete(task)}
+          onOpenTask={(id) => setOpenTaskId(id)}
         />
       )}
 

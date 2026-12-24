@@ -1,4 +1,4 @@
-import { isOverdue, getTaskKey } from '../utils'
+import { isOverdue, getTaskKey, getSubtaskProgress } from '../utils'
 import Avatar from './Avatar'
 import StatusSelect from './StatusSelect'
 import { SortArrowIcon, TaskTypeIcon } from './Icons'
@@ -50,6 +50,7 @@ function ListView({ tasks, sort, onSortChange, onStatusChange, onTaskContextMenu
       {/* One row per task: click to open, right-click for options */}
       {tasks.map((task) => {
         const overdue = isOverdue(task)
+        const progress = getSubtaskProgress(task)
 
         return (
           <div
@@ -64,12 +65,17 @@ function ListView({ tasks, sort, onSortChange, onStatusChange, onTaskContextMenu
             onContextMenu={(event) => onTaskContextMenu(event, task)}
           >
             <span className="list-key">
-              <TaskTypeIcon />
+              <TaskTypeIcon type={task.type} />
               {getTaskKey(task)}
             </span>
 
             <span className="list-title">
               <span className="list-title-text">{task.title}</span>
+              {progress.total > 0 && (
+                <span className={progress.percent === 100 ? 'list-subtasks complete' : 'list-subtasks'}>
+                  {progress.done}/{progress.total} done · {progress.percent}%
+                </span>
+              )}
               {task.attachmentCount > 0 && (
                 <span className="list-files">
                   {task.attachmentCount} file{task.attachmentCount > 1 ? 's' : ''}

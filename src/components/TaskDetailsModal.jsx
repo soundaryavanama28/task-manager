@@ -7,23 +7,35 @@ import {
   deleteAttachment,
   getDownloadUrl,
 } from '../api'
-import { getTaskKey, formatFileSize, getFileExtension } from '../utils'
+import { getTaskKey, formatFileSize, getFileExtension, TASK_TYPES } from '../utils'
 import StatusSelect from './StatusSelect'
 import ConfirmDialog from './ConfirmDialog'
 import CommentsSection from './CommentsSection'
-import { PaperclipIcon, TrashIcon, MoreIcon } from './Icons'
+import SubtasksSection from './SubtasksSection'
+import { PaperclipIcon, TrashIcon, MoreIcon, TaskTypeIcon } from './Icons'
 
 // Same file types the API accepts
 const ACCEPTED_FILES = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.gif,.zip'
 const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10 MB
 
-// Big pop-up showing one task: edit details, change status, documents and comments
-function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDeleteRequest }) {
+// Big pop-up showing one task (or one subtask / bug inside a task):
+// edit details, change status, documents and comments.
+// onOpenTask(id) switches the pop-up to another task (a subtask, or back to the main task).
+function TaskDetailsModal({
+  taskId,
+  members,
+  paused,
+  onClose,
+  onChanged,
+  onDeleteRequest,
+  onOpenTask,
+}) {
   // The task as saved in the database (includes attachments)
   const [task, setTask] = useState(null)
   const [loadError, setLoadError] = useState('')
 
   // Editable fields (saved with "Save changes")
+  const [type, setType] = useState('task') // 'task' or 'bug'
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [dueDate, setDueDate] = useState('')
@@ -37,6 +49,7 @@ function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDelet
   const [deletingFile, setDeletingFile] = useState(false)
   const [showMoreMenu, setShowMoreMenu] = useState(false) // the "⋯" menu
   const [commentDialogOpen, setCommentDialogOpen] = useState(false) // "Delete comment?" box
+  const [subtaskDialogOpen, setSubtaskDialogOpen] = useState(false) // "Delete subtask?" box
 
   // A link to the hidden file picker
   const fileInputRef = useRef(null)
@@ -49,6 +62,7 @@ function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDelet
       .then((data) => {
         if (ignore) return
         setTask(data)
+        setType(data.type)
         setTitle(data.title)
         setDescription(data.description)
         setDueDate(data.dueDate)
@@ -66,7 +80,7 @@ function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDelet
   // Esc: close the "⋯" menu if open, otherwise close the pop-up
   // (does nothing while a confirm box is open on top)
   useEffect(() => {
-    if (paused || attachmentToDelete || commentDialogOpen) return
+    if (paused || attachmentToDelete || commentDialogOpen || subtaskDialogOpen) return
 
     function handleKeyDown(event) {
       if (event.key !== 'Escape') return
@@ -78,7 +92,7 @@ function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDelet
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [paused, attachmentToDelete, commentDialogOpen, showMoreMenu, onClose])
+  }, [paused, attachmentToDelete, commentDialogOpen, subtaskDialogOpen, showMoreMenu, onClose])
 
   // Clicking anywhere closes the "⋯" menu
   useEffect(() => {
@@ -95,11 +109,13 @@ function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDelet
   async function refreshTask() {
     setTask(await getTask(taskId))
   }
-
+  // Is this a subtask or bug inside another task?
+  const isChild = task !== null && task.parentId !== null
   // Has anything been edited?
   const hasChanges =
     task !== null &&
-    (title !== task.title ||
+    (type !== task.type ||
+      title !== task.title ||
       description !== task.description ||
       dueDate !== task.dueDate ||
       assigneeId !== (task.assigneeId === null ? '' : String(task.assigneeId)))
@@ -112,7 +128,7 @@ function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDelet
       setError('Please enter a task title.')
       return
     }
-    if (dueDate === '') {
+        if (dueDate === '' && !isChild) {
       setError('Please choose a due date.')
       return
     }
@@ -121,6 +137,7 @@ function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDelet
       setSaving(true)
       setError('')
       await updateTask(taskId, {
+        type,
         title,
         description,
         dueDate,
@@ -201,6 +218,7 @@ function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDelet
         {/* ----- Header: key, "⋯" menu, close ----- */}
         <div className="modal-header">
           <h2 id="task-details-heading" className="details-key">
+            {task && <TaskTypeIcon type={type} />}
             {task ? getTaskKey(task) : 'Task'}
           </h2>
 
@@ -253,11 +271,29 @@ function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDelet
         {/* ----- Still loading / could not load ----- */}
         {!task && !loadError && <p className="details-loading">Loading…</p>}
         {loadError && <p className="form-error details-loading">{loadError}</p>}
+        {/* "Subtask of THI-1 Build login page": click to go back to the main task */}
+        {isChild && (
+          <button
+            type="button"
+            className="parent-link"
+            onClick={() => onOpenTask(task.parentId)}
+            title="Open the main task"
+          >
+            <span className="parent-link-label">
+              {task.type === 'bug' ? 'Bug in' : 'Subtask of'}
+            </span>
+            <TaskTypeIcon type="task" />
+            <span className="parent-link-key">
+              {task.projectPrefix}-{task.parentNumber}
+            </span>
+            <span className="parent-link-title">{task.parentTitle}</span>
+          </button>
+        )}
 
         {task && (
           <form onSubmit={handleSave}>
             <div className="details-layout">
-              {/* ===== Left: title, description, attachments ===== */}
+              {/* ===== Left: title, description, subtasks, attachments, comments ===== */}
               <div className="details-main">
                 <label className="form-field">
                   <span>Title *</span>
@@ -278,6 +314,18 @@ function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDelet
                     placeholder="Add notes or details"
                   />
                 </label>
+
+                {/* Subtasks & bugs (only main tasks have them) */}
+                {!isChild && (
+                  <SubtasksSection
+                    parentId={taskId}
+                    initialSubtasks={task.subtasks}
+                    members={members}
+                    onOpenItem={onOpenTask}
+                    onChanged={onChanged}
+                    onDialogChange={setSubtaskDialogOpen}
+                  />
+                )}
 
                 {/* Attachments */}
                 <section className="modal-section">
@@ -347,6 +395,28 @@ function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDelet
 
               {/* ===== Right: status, assignee, due date, info ===== */}
               <aside className="details-side">
+                                {/* Type: main tasks can switch Task / Bug; subtasks and bugs inside a task can't */}
+                {isChild ? (
+                  <div className="form-field">
+                    <span>Type</span>
+                    <span className="type-readonly">
+                      <TaskTypeIcon type={task.type} />
+                      {task.type === 'bug' ? 'Bug' : 'Subtask'}
+                    </span>
+                  </div>
+                ) : (
+                  <label className="form-field">
+                    <span>Type</span>
+                    <select value={type} onChange={(event) => setType(event.target.value)}>
+                      {TASK_TYPES.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
                 <div className="form-field">
                   <span>Status</span>
                   <StatusSelect status={task.status} onChange={handleStatusChange} />
@@ -368,7 +438,7 @@ function TaskDetailsModal({ taskId, members, paused, onClose, onChanged, onDelet
                 </label>
 
                 <label className="form-field">
-                  <span>Due date *</span>
+                <span>{isChild ? 'Due date' : 'Due date *'}</span>
                   <input
                     type="date"
                     value={dueDate}

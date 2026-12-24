@@ -1,27 +1,16 @@
 import { useEffect, useState } from 'react'
-import { createProject } from '../api'
-import Avatar from './Avatar'
+import { createTask } from '../api'
+import { TASK_TYPES } from '../utils'
+import { TaskTypeIcon } from './Icons'
 
-// Suggest a prefix from the name: "Mobile App" -> "MA", "Website" -> "WEB"
-function suggestPrefix(name) {
-  const words = name
-    .toUpperCase()
-    .replace(/[^A-Z0-9 ]/g, ' ')
-    .split(' ')
-    .filter((word) => word !== '')
-
-  if (words.length === 0) return ''
-  if (words.length === 1) return words[0].slice(0, 3)
-  return words.map((word) => word[0]).join('').slice(0, 4)
-}
-
-// The "Create project" pop-up
-function CreateProjectModal({ allMembers, onClose, onCreated }) {
-  const [name, setName] = useState('')
-  const [prefix, setPrefix] = useState('')
-  const [prefixEdited, setPrefixEdited] = useState(false) // did the user type their own prefix?
+// The "Create task" pop-up (creates the task inside the given project)
+function CreateTaskModal({ projectId, projectName, members, onClose, onCreated }) {
+  // Form fields (start empty every time the pop-up opens)
+  const [type, setType] = useState('task') // 'task' or 'bug'
+  const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-  const [memberIds, setMemberIds] = useState([])
+  const [dueDate, setDueDate] = useState('')
+  const [assigneeId, setAssigneeId] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -36,45 +25,30 @@ function CreateProjectModal({ allMembers, onClose, onCreated }) {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [onClose])
 
-  // Typing a name also updates the suggested prefix (until the user edits the prefix)
-  function handleNameChange(value) {
-    setName(value)
-    if (!prefixEdited) {
-      setPrefix(suggestPrefix(value))
-    }
-  }
-
-  // Prefix: capital letters and digits only, at most 6
-  function handlePrefixChange(value) {
-    setPrefixEdited(true)
-    setPrefix(value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))
-  }
-
-  // Tick / untick a member
-  function toggleMember(memberId) {
-    setMemberIds((current) =>
-      current.includes(memberId)
-        ? current.filter((id) => id !== memberId)
-        : [...current, memberId]
-    )
-  }
-
+  // Runs when the form is submitted
   async function handleSubmit(event) {
     event.preventDefault()
 
-    if (name.trim() === '') {
-      setError('Please enter a project name.')
+    if (title.trim() === '') {
+      setError('Please enter a task title.')
       return
     }
-    if (!/^[A-Z][A-Z0-9]{1,5}$/.test(prefix)) {
-      setError('Prefix must be 2–6 letters or numbers, starting with a letter (for example WEB).')
+    if (dueDate === '') {
+      setError('Please choose a due date.')
       return
     }
 
     try {
       setSaving(true)
-      const project = await createProject({ name, prefix, description, memberIds })
-      onCreated(project.id) // tell App which project was created
+      await createTask({
+        projectId,
+        type,
+        title,
+        description,
+        dueDate,
+        assigneeId: assigneeId === '' ? null : Number(assigneeId),
+      })
+      onCreated() // tell App: "a task was created"
     } catch (err) {
       setError(err.message)
       setSaving(false)
@@ -87,77 +61,86 @@ function CreateProjectModal({ allMembers, onClose, onCreated }) {
         className="modal"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="create-project-heading"
+        aria-labelledby="create-task-heading"
       >
         <div className="modal-header">
-          <h2 id="create-project-heading" className="form-heading">
-            Create project
-          </h2>
+          <div>
+            <h2 id="create-task-heading" className="form-heading">
+              Create task
+            </h2>
+            <p className="modal-subtitle">in {projectName}</p>
+          </div>
           <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
             ×
           </button>
         </div>
 
         <form className="modal-form" onSubmit={handleSubmit}>
-          <div className="form-row">
-            <label className="form-field">
-              <span>Project name *</span>
-              <input
-                type="text"
-                value={name}
-                onChange={(event) => handleNameChange(event.target.value)}
-                placeholder="For example: Mobile App"
-                autoFocus
-              />
-            </label>
-
-            <label className="form-field prefix-field">
-              <span>Prefix *</span>
-              <input
-                type="text"
-                value={prefix}
-                onChange={(event) => handlePrefixChange(event.target.value)}
-                placeholder="APP"
-                maxLength={6}
-              />
-            </label>
+          {/* Task or Bug */}
+          <div className="form-field">
+            <span>Type *</span>
+            <div className="type-picker" role="radiogroup" aria-label="Task type">
+              {TASK_TYPES.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={type === option.value}
+                  className={type === option.value ? `type-option active ${option.value}` : 'type-option'}
+                  onClick={() => setType(option.value)}
+                >
+                  <TaskTypeIcon type={option.value} />
+                  {option.label}
+                </button>
+              ))}
+            </div>
           </div>
-          <p className="form-hint">
-            The prefix is used for task keys, for example {prefix || 'APP'}-1, {prefix || 'APP'}-2.
-          </p>
+
+          <label className="form-field">
+            <span>Title *</span>
+            <input
+              type="text"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder={type === 'bug' ? 'What is not working?' : 'What needs to be done?'}
+              autoFocus
+            />
+          </label>
 
           <label className="form-field">
             <span>Description</span>
             <textarea
-              rows={3}
+              rows={4}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="What is this project about? (optional)"
+              placeholder="Add notes or details (optional)"
             />
           </label>
 
-          <div className="form-field">
-            <span>Members</span>
-            {allMembers.length === 0 ? (
-              <p className="form-hint">No team members yet. You can add people after creating the project.</p>
-            ) : (
-              <div className="checkbox-list">
-                {allMembers.map((member) => (
-                  <label key={member.id} className="checkbox-row">
-                    <input
-                      type="checkbox"
-                      checked={memberIds.includes(member.id)}
-                      onChange={() => toggleMember(member.id)}
-                    />
-                    <Avatar name={member.name} />
-                    <span className="person-text">
-                      <span>{member.name}</span>
-                      <span className="person-email">{member.email}</span>
-                    </span>
-                  </label>
+          <div className="form-row">
+            <label className="form-field">
+              <span>Due date *</span>
+              <input
+                type="date"
+                value={dueDate}
+                onChange={(event) => setDueDate(event.target.value)}
+              />
+            </label>
+
+            <label className="form-field">
+              <span>Assign to</span>
+              <select
+                value={assigneeId}
+                onChange={(event) => setAssigneeId(event.target.value)}
+              >
+                <option value="">Unassigned</option>
+                {members.map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.name}
+                  </option>
                 ))}
-              </div>
-            )}
+              </select>
+            </label>
           </div>
 
           {error && <p className="form-error">{error}</p>}
@@ -167,7 +150,7 @@ function CreateProjectModal({ allMembers, onClose, onCreated }) {
               Cancel
             </button>
             <button type="submit" className="primary-button" disabled={saving}>
-              {saving ? 'Creating…' : 'Create project'}
+              {saving ? 'Creating…' : type === 'bug' ? 'Create bug' : 'Create task'}
             </button>
           </div>
         </form>
@@ -176,4 +159,4 @@ function CreateProjectModal({ allMembers, onClose, onCreated }) {
   )
 }
 
-export default CreateProjectModal
+export default CreateTaskModal

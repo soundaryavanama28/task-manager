@@ -183,10 +183,29 @@ export function SortArrowIcon({ direction }) {
     </svg>
   )
 }
-// Task type icon: green square with a white tick (like Jira's "Task")
-export function TaskTypeIcon() {
+// Task type icons (like Jira): green tick = Task, red = Bug, blue = Subtask
+export function TaskTypeIcon({ type = 'task' }) {
+  if (type === 'bug') {
+    return (
+      <svg width="14" height="14" viewBox="0 0 16 16" aria-label="Bug" role="img">
+        <rect width="16" height="16" rx="3" fill="#e5484d" />
+        <circle cx="8" cy="8" r="3.2" fill="#ffffff" />
+      </svg>
+    )
+  }
+
+  if (type === 'subtask') {
+    return (
+      <svg width="14" height="14" viewBox="0 0 16 16" aria-label="Subtask" role="img">
+        <rect width="16" height="16" rx="3" fill="#4c9aff" />
+        <rect x="3.5" y="3.5" width="5" height="5" rx="1" fill="none" stroke="#ffffff" strokeWidth="1.5" />
+        <rect x="7.5" y="7.5" width="5" height="5" rx="1" fill="#ffffff" />
+      </svg>
+    )
+  }
+
   return (
-    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+    <svg width="14" height="14" viewBox="0 0 16 16" aria-label="Task" role="img">
       <rect width="16" height="16" rx="3" fill="#22a06b" />
       <path
         d="M4.5 8.3l2.2 2.2 4.8-5"

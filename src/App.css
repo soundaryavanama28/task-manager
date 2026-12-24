@@ -2248,3 +2248,549 @@
   line-height: 1.35;
   color: #6b7280;
 }
+/* =========================================
+   Drag & drop on the board
+   ========================================= */
+.task-card[draggable='true'] {
+  cursor: grab;
+}
+
+.task-card[draggable='true']:active {
+  cursor: grabbing;
+}
+
+/* The card being dragged fades out a little */
+.task-card.is-dragging {
+  opacity: 0.45;
+  transform: rotate(1deg);
+}
+
+/* The column under the mouse lights up in its own colour */
+.board-column {
+  transition: background 0.15s, box-shadow 0.15s;
+}
+
+.board-column.drop-target {
+  background: #eef2ff;
+  box-shadow: inset 0 0 0 2px var(--column-color);
+}
+
+.board-column.drop-target .empty-message {
+  color: #4f46e5;
+  font-weight: 600;
+}
+/* =========================================
+   Task type picker (Create task pop-up)
+   ========================================= */
+.type-picker {
+  display: flex;
+  gap: 8px;
+}
+
+.type-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #374151;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.type-option:hover {
+  background: #f9fafb;
+}
+
+.type-option.active.task {
+  border-color: #22a06b;
+  background: #ecfdf5;
+  color: #166534;
+}
+
+.type-option.active.bug {
+  border-color: #e5484d;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+/* Type icon next to the key in the task pop-up header */
+.details-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* =========================================
+   Subtasks & bugs (inside the task pop-up)
+   ========================================= */
+.children-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.children-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.children-summary {
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+/* "+ Add" button and its dropdown (Subtask / Bug) */
+.add-menu {
+  position: relative;
+}
+
+.add-menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #374151;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.add-menu-button:hover,
+.add-menu-button.open {
+  border-color: #c7d2fe;
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+.add-menu-plus {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.add-menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  width: 240px;
+  padding: 6px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(17, 24, 39, 0.14);
+  animation: fade-in 0.1s ease-out;
+}
+
+.add-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.add-menu-item:hover,
+.add-menu-item:focus-visible {
+  background: #f3f4f6;
+  outline: none;
+}
+
+.add-menu-item svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.add-menu-item span {
+  display: flex;
+  flex-direction: column;
+}
+
+.add-menu-item strong {
+  font-size: 0.88rem;
+  color: #111827;
+}
+
+.add-menu-item small {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+/* Progress bar */
+.children-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.children-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: #eef0f3;
+  overflow: hidden;
+}
+
+.children-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #6366f1, #4f46e5);
+  transition: width 0.3s ease;
+}
+
+.children-bar-fill.complete {
+  background: linear-gradient(90deg, #34d399, #10b981);
+}
+
+.children-percent {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #4f46e5;
+  white-space: nowrap;
+}
+
+.children-percent.complete {
+  color: #059669;
+}
+
+.children-empty {
+  margin-top: 8px;
+  padding: 14px;
+  border: 1px dashed #e5e7eb;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  color: #6b7280;
+  text-align: center;
+}
+
+/* The list */
+.children-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 1px solid #eef0f3;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.child-row {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) auto 30px 24px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #f3f4f6;
+  transition: background 0.15s;
+}
+
+.child-row:last-child {
+  border-bottom: none;
+}
+
+.child-row:hover {
+  background: #fafbfc;
+}
+
+.child-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #6b7280;
+  white-space: nowrap;
+}
+
+.child-title {
+  min-width: 0;
+  padding: 3px 0;
+  border: none;
+  background: none;
+  color: #111827;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: left;
+  line-height: 1.35;
+  cursor: text;
+  overflow-wrap: anywhere; /* long titles wrap instead of being cut off */
+}
+
+.child-title:hover {
+  color: #4f46e5;
+}
+
+.child-row.done .child-title {
+  color: #9ca3af;
+  text-decoration: line-through;
+}
+
+.child-input {
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid #4f46e5;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+}
+
+.child-row .status-select {
+  margin-top: 0;
+  padding: 3px 6px;
+  font-size: 0.72rem;
+  border-radius: 999px;
+}
+
+/* Round avatar with an invisible member list on top of it */
+.child-assignee {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  cursor: pointer;
+}
+
+.child-assignee .avatar {
+  margin: 0;
+  pointer-events: none;
+}
+
+.child-assignee select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0; /* the round avatar shows; clicking it opens this list */
+  cursor: pointer;
+}
+
+.child-assignee:hover .avatar,
+.child-assignee:focus-within .avatar {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #a5b4fc;
+}
+
+.child-delete {
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: #9ca3af;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0; /* shows when the mouse is over the row */
+}
+
+.child-row:hover .child-delete,
+.child-delete:focus-visible {
+  opacity: 1;
+}
+
+.child-delete:hover {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+/* The "new item" row: title on top, assignee + buttons below */
+.child-row.adding {
+  grid-template-columns: 78px minmax(0, 1fr);
+  row-gap: 10px;
+  padding: 12px;
+  background: #f8faff;
+}
+
+.child-row.adding.bug {
+  background: #fffafa;
+}
+
+.child-new-controls {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.child-new-assignee {
+  margin-right: auto; /* assignee on the left, buttons on the right */
+  min-width: 170px;
+  padding: 6px 8px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #374151;
+  font-size: 0.8rem;
+}
+
+/* =========================================
+   Subtask progress on board cards and list rows
+   ========================================= */
+.card-progress {
+  margin: 8px 0 2px;
+}
+
+.card-progress-text {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.card-progress-bar {
+  height: 5px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: #e5e7eb;
+  overflow: hidden;
+}
+
+.card-progress-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #4f46e5;
+}
+
+.card-progress.complete .card-progress-text {
+  color: #059669;
+}
+
+.card-progress.complete .card-progress-bar span {
+  background: #10b981;
+}
+
+.list-subtasks {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #4338ca;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.list-subtasks.complete {
+  background: #ecfdf5;
+  color: #047857;
+}
+/* =========================================
+   Due dates in the "Subtasks & bugs" list
+   ========================================= */
+.child-row {
+  grid-template-columns: 78px minmax(0, 1fr) 56px auto 30px 24px;
+}
+
+.child-title {
+  cursor: pointer;
+}
+
+.child-title:hover {
+  text-decoration: underline;
+}
+
+.child-due {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #6b7280;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.child-due.empty {
+  color: #d1d5db;
+}
+
+.child-due.overdue {
+  color: #dc2626;
+  font-weight: 700;
+}
+
+.child-new-date {
+  padding: 5px 8px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #374151;
+  font-size: 0.8rem;
+}
+
+/* =========================================
+   "Subtask of THI-1 …" link at the top of a subtask's pop-up
+   ========================================= */
+.parent-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% - 40px);
+  margin: 14px 20px 0;
+  padding: 8px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #f9fafb;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.parent-link:hover {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+}
+
+.parent-link-label {
+  color: #6b7280;
+}
+
+.parent-link-key {
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.parent-link-title {
+  flex: 1;
+  min-width: 0;
+  color: #111827;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.parent-link-title::after {
+  content: '  ↗';
+  color: #9ca3af;
+}
+/* Type shown as a label (no dropdown) inside a subtask or bug */
+.type-readonly {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f9fafb;
+  color: #374151;
+  font-size: 0.95rem;
+  font-weight: 500;
+}

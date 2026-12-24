@@ -256,3 +256,15 @@ export function updateComment(id, body) {
 export function deleteComment(id) {
   return request(`/comments/${id}`, { method: 'DELETE' })
 }
+// ===== Subtasks & bugs inside a main task =====
+export function addSubtask(parentId, subtask) {
+  return request(`/tasks/${parentId}/subtasks`, {
+    method: 'POST',
+    body: JSON.stringify(subtask),
+  })
+}
+
+// changes = { title: 'New title' } and/or { assigneeId: 3 }
+export function updateSubtask(id, changes) {
+  return request(`/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(changes) })
+}

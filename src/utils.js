@@ -8,6 +8,16 @@ export const COLUMNS = [
   { status: 'done', label: 'Done' },
 ]
 
+// Types a person can choose for an item inside a task
+export const CHILD_TYPES = [
+  { value: 'subtask', label: 'Subtask' },
+  { value: 'bug', label: 'Bug' },
+]
+// Types a person can choose when creating a task
+export const TASK_TYPES = [
+  { value: 'task', label: 'Task' },
+  { value: 'bug', label: 'Bug' },
+]
 // Short prefix for task keys, like Jira's "PECC"
 export const TASK_PREFIX = 'TM'
 
@@ -20,8 +30,18 @@ export function getTaskKey(task) {
 export const today = new Date().toLocaleDateString('en-CA')
 
 // A task is overdue if it is not done and its due date has passed
+// (subtasks and bugs without a due date are never overdue)
 export function isOverdue(task) {
-  return task.status !== 'done' && task.dueDate < today
+  return task.status !== 'done' && task.dueDate !== '' && task.dueDate < today
+}
+
+// "2026-12-28" -> "28 Dec" (short date for small spaces)
+export function formatShortDate(date) {
+  if (!date) return ''
+  return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+  })
 }
 
 // "soundarya V" -> "SV"
@@ -113,4 +133,11 @@ const PROJECT_COLORS = ['#4f46e5', '#0891b2', '#059669', '#d97706', '#db2777', '
 
 export function getProjectColor(project) {
   return PROJECT_COLORS[project.id % PROJECT_COLORS.length]
+}
+
+// Progress of the subtasks & bugs inside a task: { done, total, percent } (percent 0–100)
+export function getSubtaskProgress(task) {
+  const total = task.subtaskTotal ?? 0
+  const done = task.subtaskDone ?? 0
+  return { done, total, percent: total === 0 ? 0 : Math.round((done / total) * 100) }
 }
