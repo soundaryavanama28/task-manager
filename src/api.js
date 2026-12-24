@@ -287,3 +287,7 @@ export function setTaskLabels(taskId, labelIds) {
     body: JSON.stringify({ labelIds }),
   })
 }
+// ===== Activity history of a task =====
+export function getActivity(taskId) {
+  return request(`/tasks/${taskId}/activity`)
+}

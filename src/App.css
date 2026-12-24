@@ -3026,3 +3026,108 @@
 .label-option:disabled:hover {
   background: none;
 }
+/* =========================================
+   Activity: Comments / History tabs
+   ========================================= */
+.activity-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.activity-tabs {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: #f3f4f6;
+}
+
+.activity-tab {
+  padding: 5px 14px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: #6b7280;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.activity-tab.active {
+  background: #ffffff;
+  color: #111827;
+  box-shadow: 0 1px 3px rgba(17, 24, 39, 0.12);
+}
+
+/* The Comments part already has the "Activity" heading above it */
+.activity-section .comments-section > h3 {
+  display: none;
+}
+
+/* ----- History timeline ----- */
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+
+/* The thin line joining the avatars */
+.history-list::before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 12px;
+  width: 2px;
+  background: #eef0f3;
+}
+
+.history-item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.history-item .avatar {
+  margin: 0;
+  box-shadow: 0 0 0 3px #ffffff; /* separates the avatar from the line */
+}
+
+.history-text p {
+  font-size: 0.88rem;
+  color: #374151;
+  line-height: 1.5;
+}
+
+.history-text strong {
+  color: #111827;
+  font-weight: 600;
+}
+
+.history-actor {
+  font-weight: 600;
+  color: #111827;
+}
+
+.history-time {
+  font-size: 0.75rem;
+  color: #9ca3af;
+}
+
+.history-status {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.history-status.status-todo        { background: #f3f4f6; color: #374151; }
+.history-status.status-in_progress { background: #dbeafe; color: #1d4ed8; }
+.history-status.status-in_review   { background: #fef3c7; color: #b45309; }
+.history-status.status-done        { background: #d1fae5; color: #047857; }

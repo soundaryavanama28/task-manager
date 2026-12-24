@@ -10,7 +10,7 @@ import {
 import { getTaskKey, formatFileSize, getFileExtension, TASK_TYPES } from '../utils'
 import StatusSelect from './StatusSelect'
 import ConfirmDialog from './ConfirmDialog'
-import CommentsSection from './CommentsSection'
+import ActivitySection from './ActivitySection'
 import SubtasksSection from './SubtasksSection'
 import LabelPicker from './LabelPicker'
 import { PaperclipIcon, TrashIcon, MoreIcon, TaskTypeIcon } from './Icons'
@@ -390,8 +390,8 @@ function TaskDetailsModal({
                   )}
                 </section>
 
-                {/* Comments */}
-                <CommentsSection taskId={taskId} onDialogChange={setCommentDialogOpen} />
+                {/* Activity: Comments and History tabs */}
+                <ActivitySection task={task} onDialogChange={setCommentDialogOpen} />
               </div>
 
               {/* ===== Right: status, assignee, due date, info ===== */}

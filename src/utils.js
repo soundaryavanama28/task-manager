@@ -141,3 +141,18 @@ export function getSubtaskProgress(task) {
   const done = task.subtaskDone ?? 0
   return { done, total, percent: total === 0 ? 0 : Math.round((done / total) * 100) }
 }
+// The database saves times in UTC like "2026-12-15 12:01:33".
+// This turns it into "Just now", "5 minutes ago", "Yesterday" or a date.
+export function formatTimeAgo(savedTime) {
+  const time = new Date(savedTime.replace(' ', 'T') + 'Z')
+  const minutes = Math.floor((Date.now() - time.getTime()) / 60000)
+
+  if (minutes < 1) return 'Just now'
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'} ago`
+
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`
+  if (hours < 48) return 'Yesterday'
+
+  return time.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+}
