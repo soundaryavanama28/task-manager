@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import { createTask } from '../api'
+import { TASK_TYPES } from '../utils'
+import { TaskTypeIcon } from './Icons'
 
 // The "Create task" pop-up (creates the task inside the given project)
 function CreateTaskModal({ projectId, projectName, members, onClose, onCreated }) {
   // Form fields (start empty every time the pop-up opens)
+  const [type, setType] = useState('task') // 'task' or 'bug'
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [dueDate, setDueDate] = useState('')
@@ -39,6 +42,7 @@ function CreateTaskModal({ projectId, projectName, members, onClose, onCreated }
       setSaving(true)
       await createTask({
         projectId,
+        type,
         title,
         description,
         dueDate,
@@ -72,13 +76,33 @@ function CreateTaskModal({ projectId, projectName, members, onClose, onCreated }
         </div>
 
         <form className="modal-form" onSubmit={handleSubmit}>
+          {/* Task or Bug */}
+          <div className="form-field">
+            <span>Type *</span>
+            <div className="type-picker" role="radiogroup" aria-label="Task type">
+              {TASK_TYPES.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={type === option.value}
+                  className={type === option.value ? `type-option active ${option.value}` : 'type-option'}
+                  onClick={() => setType(option.value)}
+                >
+                  <TaskTypeIcon type={option.value} />
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <label className="form-field">
             <span>Title *</span>
             <input
               type="text"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              placeholder="What needs to be done?"
+              placeholder={type === 'bug' ? 'What is not working?' : 'What needs to be done?'}
               autoFocus
             />
           </label>
@@ -126,7 +150,7 @@ function CreateTaskModal({ projectId, projectName, members, onClose, onCreated }
               Cancel
             </button>
             <button type="submit" className="primary-button" disabled={saving}>
-              {saving ? 'Creating…' : 'Create task'}
+              {saving ? 'Creating…' : type === 'bug' ? 'Create bug' : 'Create task'}
             </button>
           </div>
         </form>

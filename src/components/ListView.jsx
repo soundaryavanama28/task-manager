@@ -2,6 +2,7 @@ import { isOverdue, getTaskKey, getSubtaskProgress } from '../utils'
 import Avatar from './Avatar'
 import StatusSelect from './StatusSelect'
 import { SortArrowIcon, TaskTypeIcon } from './Icons'
+import { LabelList } from './Labels'
 
 // The column headings (each one can be clicked to sort)
 const HEADINGS = [
@@ -71,6 +72,7 @@ function ListView({ tasks, sort, onSortChange, onStatusChange, onTaskContextMenu
 
             <span className="list-title">
               <span className="list-title-text">{task.title}</span>
+                            <LabelList labels={task.labels} max={2} small />
               {progress.total > 0 && (
                 <span className={progress.percent === 100 ? 'list-subtasks complete' : 'list-subtasks'}>
                   {progress.done}/{progress.total} done · {progress.percent}%

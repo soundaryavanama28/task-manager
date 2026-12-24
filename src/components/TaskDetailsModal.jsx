@@ -12,6 +12,7 @@ import StatusSelect from './StatusSelect'
 import ConfirmDialog from './ConfirmDialog'
 import CommentsSection from './CommentsSection'
 import SubtasksSection from './SubtasksSection'
+import LabelPicker from './LabelPicker'
 import { PaperclipIcon, TrashIcon, MoreIcon, TaskTypeIcon } from './Icons'
 
 // Same file types the API accepts
@@ -416,7 +417,16 @@ function TaskDetailsModal({
                     </select>
                   </label>
                 )}
-
+                {/* Labels (saved straight away) */}
+                <div className="form-field">
+                  <span>Labels</span>
+                  <LabelPicker
+                    projectId={task.projectId}
+                    taskId={task.id}
+                    initialLabels={task.labels}
+                    onChanged={onChanged}
+                  />
+                </div>
                 <div className="form-field">
                   <span>Status</span>
                   <StatusSelect status={task.status} onChange={handleStatusChange} />

@@ -3,6 +3,7 @@ import { COLUMNS, isOverdue, getTaskKey, getSubtaskProgress } from '../utils'
 import Avatar from './Avatar'
 import StatusSelect from './StatusSelect'
 import { TaskTypeIcon } from './Icons'
+import { LabelList } from './Labels'
 
 // The Kanban board: one column per status.
 // Cards can be dragged to another column to change their status.
@@ -99,6 +100,13 @@ function BoardView({ tasks, onStatusChange, onTaskContextMenu, onOpenTask }) {
                       {getTaskKey(task)}
                     </span>
                     <h3 className="card-title">{task.title}</h3>
+                    
+                    {/* Labels (first 3, then "+2") */}
+                    {task.labels.length > 0 && (
+                      <div className="card-labels">
+                        <LabelList labels={task.labels} max={3} small />
+                      </div>
+                    )}
 
                     {task.description && (
                       <p className="card-description">{task.description}</p>

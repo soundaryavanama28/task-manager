@@ -268,3 +268,22 @@ export function addSubtask(parentId, subtask) {
 export function updateSubtask(id, changes) {
   return request(`/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(changes) })
 }
+// ===== Labels (coloured tags like "UI" or "Backend") =====
+export function getProjectLabels(projectId) {
+  return request(`/projects/${projectId}/labels`)
+}
+
+export function createLabel(projectId, label) {
+  return request(`/projects/${projectId}/labels`, {
+    method: 'POST',
+    body: JSON.stringify(label),
+  })
+}
+
+// Give a task exactly these labels
+export function setTaskLabels(taskId, labelIds) {
+  return request(`/tasks/${taskId}/labels`, {
+    method: 'PUT',
+    body: JSON.stringify({ labelIds }),
+  })
+}

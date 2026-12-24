@@ -2794,3 +2794,235 @@
   font-size: 0.95rem;
   font-weight: 500;
 }
+/* =========================================
+   Labels (coloured tags)
+   ========================================= */
+.label-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.label-chip {
+  display: inline-block;
+  max-width: 140px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.label-chip.small {
+  padding: 2px 7px;
+  font-size: 0.68rem;
+}
+
+.label-chip.more {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+/* On board cards */
+.card-labels {
+  margin: 6px 0 2px;
+}
+
+/* In the list view, next to the title */
+.list-title .label-list {
+  margin-left: 8px;
+  flex-wrap: nowrap;
+}
+
+/* ----- Picker in the task pop-up ----- */
+.label-picker {
+  position: relative;
+}
+
+.label-picker-current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.label-removable {
+  position: relative;
+  display: inline-flex;
+}
+
+.label-remove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 50%;
+  background: #6b7280;
+  color: #ffffff;
+  font-size: 0.7rem;
+  line-height: 16px;
+  text-align: center;
+  cursor: pointer;
+  opacity: 0; /* shows on hover */
+  transition: opacity 0.15s;
+}
+
+.label-removable:hover .label-remove,
+.label-remove:focus-visible {
+  opacity: 1;
+}
+
+.label-add-button {
+  padding: 3px 10px;
+  border: 1px dashed #c7cdd6;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #4b5563;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.label-add-button:hover {
+  border-color: #4f46e5;
+  color: #4f46e5;
+}
+
+.label-box {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  width: 250px;
+  padding: 10px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(17, 24, 39, 0.14);
+}
+
+.label-search {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+
+.label-search:focus {
+  outline: none;
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+}
+
+.label-options {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.label-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.label-option:hover {
+  background: #f3f4f6;
+}
+
+.label-check {
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid #c7cdd6;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  line-height: 13px;
+  text-align: center;
+  color: #ffffff;
+  flex: none;
+}
+
+.label-check.on {
+  background: #4f46e5;
+  border-color: #4f46e5;
+}
+
+.label-empty {
+  padding: 8px 4px;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.label-create {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #f3f4f6;
+}
+
+.label-colors {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.label-color {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #e5e7eb;
+  cursor: pointer;
+}
+
+.label-color.selected {
+  box-shadow: 0 0 0 2px #111827;
+}
+
+.label-create-button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: #f9fafb;
+  color: #374151;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.label-create-button:hover {
+  background: #eef2ff;
+}
+/* "Max 3 labels" note and greyed-out options */
+.label-max-note {
+  font-size: 0.72rem;
+  color: #9ca3af;
+}
+
+.label-option:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.label-option:disabled:hover {
+  background: none;
+}
