@@ -35,7 +35,7 @@ function ActivitySection({ task, onDialogChange }) {
       </div>
 
       {tab === 'comments' ? (
-        <CommentsSection taskId={task.id} onDialogChange={onDialogChange} />
+        <CommentsSection taskId={task.id} projectId={task.projectId} onDialogChange={onDialogChange} />
       ) : (
         <HistoryList task={task} />
       )}

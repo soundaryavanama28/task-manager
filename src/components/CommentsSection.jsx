@@ -1,28 +1,142 @@
-import { useEffect, useState } from 'react'
-import { getComments, addComment, updateComment, deleteComment } from '../api'
+import { useEffect, useRef, useState } from 'react'
+import { getComments, addComment, updateComment, deleteComment, getProject, getCurrentUser } from '../api'
+import { formatTimeAgo } from '../utils'
 import Avatar from './Avatar'
 import ConfirmDialog from './ConfirmDialog'
 
-// The database saves times in UTC like "2026-12-15 12:01:33".
-// This turns it into "Just now", "5 minutes ago", "Yesterday" or a date.
-function formatCommentTime(savedTime) {
-  const time = new Date(savedTime.replace(' ', 'T') + 'Z')
-  const minutes = Math.floor((Date.now() - time.getTime()) / 60000)
+// ===== @mentions =====
 
-  if (minutes < 1) return 'Just now'
-  if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'} ago`
+// Find "@something" right before the cursor, e.g. "Thanks @rav" -> "rav"
+function findMentionQuery(text, cursor) {
+  const match = text.slice(0, cursor).match(/(^|\s)@([^\s@]*)$/)
+  return match ? match[2] : null
+}
 
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`
-  if (hours < 48) return 'Yesterday'
+// Split a comment into plain text and "@Name" parts, so names can be highlighted
+function splitMentions(body, members) {
+  if (members.length === 0) return [body]
 
-  return time.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+  // Longest names first, so "@Ravi Shankar" wins over "@Ravi"
+  const names = members
+    .map((member) => member.name)
+    .sort((a, b) => b.length - a.length)
+    .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+
+  return body.split(new RegExp(`(@(?:${names.join('|')}))`, 'g'))
+}
+
+// A text box that suggests project members when you type "@"
+function MentionTextarea({ value, onChange, onSubmit, onCancel, members, ...rest }) {
+  const textareaRef = useRef(null)
+  const [query, setQuery] = useState(null) // text after "@" (null = no list)
+  const [highlight, setHighlight] = useState(0)
+
+  const suggestions =
+    query === null
+      ? []
+      : members
+          .filter((member) => member.name.toLowerCase().includes(query.toLowerCase()))
+          .slice(0, 6)
+
+  function handleChange(event) {
+    onChange(event.target.value)
+    setQuery(findMentionQuery(event.target.value, event.target.selectionStart))
+    setHighlight(0)
+  }
+
+  // Replace "@rav" with "@Ravish S " and put the cursor after it
+  function pickMember(member) {
+    const textarea = textareaRef.current
+    const cursor = textarea.selectionStart
+    const before = value.slice(0, cursor).replace(/@([^\s@]*)$/, `@${member.name} `)
+    const after = value.slice(cursor)
+    onChange(before + after)
+    setQuery(null)
+
+    // Move the cursor to just after the name
+    requestAnimationFrame(() => {
+      textarea.focus()
+      textarea.setSelectionRange(before.length, before.length)
+    })
+  }
+
+  function handleKeyDown(event) {
+    // While the member list is open, the arrow keys / Enter / Esc control the list
+    if (suggestions.length > 0) {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault()
+        setHighlight((current) => (current + 1) % suggestions.length)
+        return
+      }
+      if (event.key === 'ArrowUp') {
+        event.preventDefault()
+        setHighlight((current) => (current - 1 + suggestions.length) % suggestions.length)
+        return
+      }
+      if (event.key === 'Enter' || event.key === 'Tab') {
+        event.preventDefault()
+        pickMember(suggestions[highlight])
+        return
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation() // close only the list, not the task
+        setQuery(null)
+        return
+      }
+    }
+
+    // Ctrl + Enter saves
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault()
+      onSubmit()
+    } else if (event.key === 'Escape' && onCancel) {
+      event.preventDefault()
+      event.stopPropagation() // close only the edit box, not the task
+      onCancel()
+    }
+  }
+
+  return (
+    <div className="mention-box">
+      <textarea
+        ref={textareaRef}
+        value={value}
+        onChange={handleChange}
+        onKeyDown={handleKeyDown}
+        onBlur={() => setTimeout(() => setQuery(null), 150)}
+        {...rest}
+      />
+
+      {suggestions.length > 0 && (
+        <ul className="mention-list" role="listbox">
+          {suggestions.map((member, index) => (
+            <li key={member.id}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={index === highlight}
+                className={index === highlight ? 'mention-option active' : 'mention-option'}
+                onMouseDown={(event) => event.preventDefault()} // keep the cursor in the box
+                onClick={() => pickMember(member)}
+                onMouseEnter={() => setHighlight(index)}
+              >
+                <Avatar name={member.name} />
+                <span>{member.name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
 }
 
 // "Comments" area inside the task pop-up: write, edit and delete comments.
+// Type "@" to mention a project member.
 // onDialogChange tells the task pop-up when the "Delete comment?" box is open,
 // so that pressing Esc closes only that box.
-function CommentsSection({ taskId, onDialogChange }) {
+function CommentsSection({ taskId, projectId, onDialogChange }) {
   const [comments, setComments] = useState([])
   const [loading, setLoading] = useState(true)
   const [text, setText] = useState('')
@@ -32,9 +146,13 @@ function CommentsSection({ taskId, onDialogChange }) {
   const [deleting, setDeleting] = useState(false)
 
   // Editing one comment at a time
-  const [editingId, setEditingId] = useState(null) // which comment is being edited
+  const [editingId, setEditingId] = useState(null)
   const [editText, setEditText] = useState('')
   const [savingEdit, setSavingEdit] = useState(false)
+
+  // For @mentions: the project's members, and who is logged in
+  const [members, setMembers] = useState([])
+  const [me, setMe] = useState(null)
 
   // Load the comments when the pop-up opens
   useEffect(() => {
@@ -56,10 +174,44 @@ function CommentsSection({ taskId, onDialogChange }) {
     }
   }, [taskId])
 
+  // Load the project members (for the @ list) and the logged-in person
+  useEffect(() => {
+    let ignore = false
+
+    Promise.all([getProject(projectId), getCurrentUser()])
+      .then(([project, user]) => {
+        if (ignore) return
+        setMembers(project.members ?? [])
+        setMe(user)
+      })
+      .catch(() => {
+        // If this fails, comments still work, just without the @ list
+      })
+
+    return () => {
+      ignore = true
+    }
+  }, [projectId])
+
   // Tell the task pop-up whether the delete box is open
   useEffect(() => {
     onDialogChange(commentToDelete !== null)
   }, [commentToDelete, onDialogChange])
+
+  // Show a comment with @names highlighted (your own name in a different colour)
+  function renderBody(body) {
+    return splitMentions(body, members).map((part, index) => {
+      if (part.startsWith('@') && members.some((member) => `@${member.name}` === part)) {
+        const isMe = me !== null && part === `@${me.name}`
+        return (
+          <span key={index} className={isMe ? 'mention mention-me' : 'mention'}>
+            {part}
+          </span>
+        )
+      }
+      return part
+    })
+  }
 
   // ===== Save a new comment =====
   async function handleSave() {
@@ -75,14 +227,6 @@ function CommentsSection({ taskId, onDialogChange }) {
       setError(err.message)
     } finally {
       setSaving(false)
-    }
-  }
-
-  // Ctrl + Enter saves (like Jira)
-  function handleKeyDown(event) {
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault()
-      handleSave()
     }
   }
 
@@ -116,18 +260,6 @@ function CommentsSection({ taskId, onDialogChange }) {
     }
   }
 
-  // In the edit box: Ctrl + Enter saves, Esc cancels (without closing the task)
-  function handleEditKeyDown(event) {
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault()
-      handleSaveEdit()
-    } else if (event.key === 'Escape') {
-      event.preventDefault()
-      event.stopPropagation()
-      cancelEditing()
-    }
-  }
-
   // ===== Delete a comment (after confirming) =====
   async function handleConfirmDelete() {
     try {
@@ -150,12 +282,13 @@ function CommentsSection({ taskId, onDialogChange }) {
 
       {/* ----- Write a comment ----- */}
       <div className="comment-editor">
-        <textarea
+        <MentionTextarea
           rows={text === '' ? 2 : 4}
           value={text}
-          onChange={(event) => setText(event.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="Add a comment…"
+          onChange={setText}
+          onSubmit={handleSave}
+          members={members}
+          placeholder="Add a comment… Type @ to mention someone"
           maxLength={2000}
           aria-label="Add a comment"
         />
@@ -196,7 +329,7 @@ function CommentsSection({ taskId, onDialogChange }) {
               <div className="comment-header">
                 <span className="comment-author">{comment.authorName}</span>
                 <span className="comment-time" title={comment.createdAt + ' UTC'}>
-                  {formatCommentTime(comment.createdAt)}
+                  {formatTimeAgo(comment.createdAt)}
                 </span>
                 {comment.editedAt && (
                   <span className="comment-edited" title={'Edited ' + comment.editedAt + ' UTC'}>
@@ -208,11 +341,13 @@ function CommentsSection({ taskId, onDialogChange }) {
               {editingId === comment.id ? (
                 /* ----- Editing this comment ----- */
                 <div className="comment-editor">
-                  <textarea
+                  <MentionTextarea
                     rows={3}
                     value={editText}
-                    onChange={(event) => setEditText(event.target.value)}
-                    onKeyDown={handleEditKeyDown}
+                    onChange={setEditText}
+                    onSubmit={handleSaveEdit}
+                    onCancel={cancelEditing}
+                    members={members}
                     maxLength={2000}
                     aria-label="Edit comment"
                     autoFocus
@@ -235,7 +370,7 @@ function CommentsSection({ taskId, onDialogChange }) {
                 </div>
               ) : (
                 <>
-                  <p className="comment-body">{comment.body}</p>
+                  <p className="comment-body">{renderBody(comment.body)}</p>
 
                   {/* Only the writer sees Edit and Delete */}
                   {comment.isMine && (
