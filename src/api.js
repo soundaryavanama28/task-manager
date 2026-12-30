@@ -237,6 +237,7 @@ export function addProjectMembers(projectId, people) {
     }),
   })
 }
+
 // ===== Comments on a task =====
 export function getComments(taskId) {
   return request(`/tasks/${taskId}/comments`)
@@ -249,13 +250,14 @@ export function addComment(taskId, body) {
   })
 }
 
+export function deleteComment(id) {
+  return request(`/comments/${id}`, { method: 'DELETE' })
+}
+
 export function updateComment(id, body) {
   return request(`/comments/${id}`, { method: 'PUT', body: JSON.stringify({ body }) })
 }
 
-export function deleteComment(id) {
-  return request(`/comments/${id}`, { method: 'DELETE' })
-}
 // ===== Subtasks & bugs inside a main task =====
 export function addSubtask(parentId, subtask) {
   return request(`/tasks/${parentId}/subtasks`, {
@@ -268,6 +270,7 @@ export function addSubtask(parentId, subtask) {
 export function updateSubtask(id, changes) {
   return request(`/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(changes) })
 }
+
 // ===== Labels (coloured tags like "UI" or "Backend") =====
 export function getProjectLabels(projectId) {
   return request(`/projects/${projectId}/labels`)
@@ -287,7 +290,13 @@ export function setTaskLabels(taskId, labelIds) {
     body: JSON.stringify({ labelIds }),
   })
 }
+
 // ===== Activity history of a task =====
 export function getActivity(taskId) {
   return request(`/tasks/${taskId}/activity`)
+}
+
+// ===== "My Work" page: my tasks across all projects + mentions =====
+export function getMyWork() {
+  return request('/my-work')
 }

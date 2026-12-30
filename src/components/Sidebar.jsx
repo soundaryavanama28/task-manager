@@ -1,7 +1,19 @@
 import ProjectAvatar from './ProjectAvatar'
 import { BoardIcon, ListIcon, LogoIcon, PlusIcon } from './Icons'
 
-// Left sidebar: logo, views, and the list of projects
+// Small house icon for "My Work"
+function HomeIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 10.5 12 3l9 7.5" />
+      <path d="M5 9.5V21h14V9.5" />
+      <path d="M10 21v-6h4v6" />
+    </svg>
+  )
+}
+
+// Left sidebar: logo, My Work, views, and the list of projects
 function Sidebar({ view, onViewChange, projects, selectedProjectId, onSelectProject, onCreateProject }) {
   return (
     <aside className="sidebar">
@@ -12,6 +24,15 @@ function Sidebar({ view, onViewChange, projects, selectedProjectId, onSelectProj
         </span>
         <span>Task Manager</span>
       </div>
+
+      {/* My Work: my tasks across all projects */}
+      <button
+        type="button"
+        className={view === 'home' ? 'nav-item active' : 'nav-item'}
+        onClick={() => onViewChange('home')}
+      >
+        <HomeIcon /> My Work
+      </button>
 
       {/* View links */}
       <p className="sidebar-section">Planning</p>
@@ -50,7 +71,11 @@ function Sidebar({ view, onViewChange, projects, selectedProjectId, onSelectProj
       {projects.map((project) => (
         <div
           key={project.id}
-          className={project.id === selectedProjectId ? 'project-item selected' : 'project-item'}
+          className={
+            view !== 'home' && project.id === selectedProjectId
+              ? 'project-item selected'
+              : 'project-item'
+          }
         >
           <button
             type="button"

@@ -19,6 +19,7 @@ import CreateProjectModal from './components/CreateProjectModal'
 import EditProjectModal from './components/EditProjectModal'
 import ManageMembersModal from './components/ManageMembersModal'
 import TaskDetailsModal from './components/TaskDetailsModal'
+import MyWorkPage from './components/MyWorkPage'
 import ContextMenu from './components/ContextMenu'
 import ConfirmDialog from './components/ConfirmDialog'
 import { BoardIcon, ListIcon, EditIcon, UserPlusIcon } from './components/Icons'
@@ -37,7 +38,7 @@ function App({ user, onLogout }) {
   const [actionError, setActionError] = useState('')
 
   // ===== Screen settings =====
-  const [view, setView] = useState('board')                     // 'board' or 'list'
+  const [view, setView] = useState('home')                      // 'home' (My Work), 'board' or 'list'
   const [showCreate, setShowCreate] = useState(false)           // Create task pop-up
   const [showCreateProject, setShowCreateProject] = useState(false)
   const [showEditProject, setShowEditProject] = useState(false)
@@ -141,6 +142,19 @@ function App({ user, onLogout }) {
     setSelectedProjectId(projectId)
   }
 
+  // ===== Clicking a project in the sidebar (leaves My Work if needed) =====
+  function handleSidebarProject(projectId) {
+    if (view === 'home') setView('board')
+    handleSelectProject(projectId)
+  }
+
+  // ===== Open a task from My Work: go to its project, then open it =====
+  function handleOpenFromMyWork(projectId, taskId) {
+    setView('board')
+    handleSelectProject(projectId)
+    setOpenTaskId(taskId)
+  }
+
   // ===== Change a task's status (moves the task immediately) =====
   async function handleStatusChange(taskId, newStatus) {
     const previousTasks = tasks
@@ -224,12 +238,27 @@ function App({ user, onLogout }) {
         onViewChange={setView}
         projects={projects}
         selectedProjectId={selectedProjectId}
-        onSelectProject={handleSelectProject}
+        onSelectProject={handleSidebarProject}
         onCreateProject={() => setShowCreateProject(true)}
       />
 
       {/* ===== Main area ===== */}
       <main className="main">
+        {view === 'home' ? (
+          /* ===== My Work page ===== */
+          <>
+            <header className="page-header">
+              <div className="top-bar">
+                <p className="breadcrumb">Home / My Work</p>
+                <UserMenu user={user} onLogout={onLogout} />
+              </div>
+            </header>
+            <div className="page-content">
+              <MyWorkPage user={user} onOpenTask={handleOpenFromMyWork} />
+            </div>
+          </>
+        ) : (
+        <>
         {/* Project header */}
         <header className="page-header">
           <div className="top-bar">
@@ -359,6 +388,8 @@ function App({ user, onLogout }) {
             />
           )}
         </div>
+        </>
+        )}
       </main>
 
       {/* ===== Pop-ups ===== */}
